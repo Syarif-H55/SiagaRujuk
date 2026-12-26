@@ -1,0 +1,63 @@
+package com.kukakang.siagarujuk.data.repository
+
+import com.kukakang.siagarujuk.data.local.AssessmentFieldEntity
+import com.kukakang.siagarujuk.data.local.ConsultationDao
+import com.kukakang.siagarujuk.data.local.toDomain
+import com.kukakang.siagarujuk.data.local.toEntity
+import com.kukakang.siagarujuk.domain.model.Attachment
+import com.kukakang.siagarujuk.domain.model.CaseStatus
+import com.kukakang.siagarujuk.domain.model.ConsultationCase
+import com.kukakang.siagarujuk.domain.model.ContactAttempt
+import com.kukakang.siagarujuk.domain.model.DoctorReply
+import com.kukakang.siagarujuk.domain.model.SyncState
+import com.kukakang.siagarujuk.domain.repository.ConsultationRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+/**
+ * Implementasi [ConsultationRepository] berbasis Room. `internal`: detail penyimpanan tidak
+ * bocor ke modul/UI; konsumen memakai interface-nya.
+ */
+internal class RoomConsultationRepository(
+    private val dao: ConsultationDao,
+) : ConsultationRepository {
+
+    override fun observeCases(): Flow<List<ConsultationCase>> =
+        dao.observeCases().map { list -> list.map { it.toDomain() } }
+
+    override suspend fun getCase(id: String): ConsultationCase? = dao.getCase(id)?.toDomain()
+
+    override suspend fun upsertCase(case: ConsultationCase) = dao.upsertCase(case.toEntity())
+
+    override suspend fun updateStatus(id: String, status: CaseStatus, sync: SyncState) =
+        dao.updateStatus(id, status.name, sync.name)
+
+    override suspend fun deleteCase(id: String) = dao.deleteCase(id)
+
+    override suspend fun saveAssessmentFields(caseId: String, fields: Map<String, String?>) {
+        dao.deleteFields(caseId)
+        dao.insertFields(
+            fields.map { (key, value) -> AssessmentFieldEntity(caseId = caseId, key = key, value = value) },
+        )
+    }
+
+    override suspend fun getAssessmentFields(caseId: String): Map<String, String?> =
+        dao.getFields(caseId).associate { it.key to it.value }
+
+    override suspend fun addAttachment(attachment: Attachment) =
+        dao.upsertAttachment(attachment.toEntity())
+
+    override fun observeAttachments(caseId: String): Flow<List<Attachment>> =
+        dao.observeAttachments(caseId).map { list -> list.map { it.toDomain() } }
+
+    override suspend fun addDoctorReply(reply: DoctorReply) = dao.insertReply(reply.toEntity())
+
+    override suspend fun getDoctorReplies(caseId: String): List<DoctorReply> =
+        dao.getReplies(caseId).map { it.toDomain() }
+
+    override suspend fun addContactAttempt(caseId: String, attempt: ContactAttempt) =
+        dao.insertContactAttempt(attempt.toEntity(caseId))
+
+    override suspend fun getContactAttempts(caseId: String): List<ContactAttempt> =
+        dao.getContactAttempts(caseId).map { it.toDomain() }
+}

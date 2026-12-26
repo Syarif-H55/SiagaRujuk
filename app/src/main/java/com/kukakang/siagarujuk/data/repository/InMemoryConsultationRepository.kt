@@ -1,0 +1,86 @@
+package com.kukakang.siagarujuk.data.repository
+
+import com.kukakang.siagarujuk.domain.model.Attachment
+import com.kukakang.siagarujuk.domain.model.CaseStatus
+import com.kukakang.siagarujuk.domain.model.ConsultationCase
+import com.kukakang.siagarujuk.domain.model.ContactAttempt
+import com.kukakang.siagarujuk.domain.model.DoctorReply
+import com.kukakang.siagarujuk.domain.model.SyncState
+import com.kukakang.siagarujuk.domain.repository.ConsultationRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+
+/**
+ * Implementasi [ConsultationRepository] di memori untuk Compose Preview, data seed, dan test
+ * tanpa Room. Aman untuk banyak observer lewat [MutableStateFlow].
+ */
+class InMemoryConsultationRepository(
+    seed: List<ConsultationCase> = emptyList(),
+) : ConsultationRepository {
+
+    private val cases = MutableStateFlow(seed.associateBy { it.id })
+    private val fields = MutableStateFlow<Map<String, Map<String, String?>>>(emptyMap())
+    private val attachments = MutableStateFlow<Map<String, List<Attachment>>>(emptyMap())
+    private val replies = MutableStateFlow<Map<String, List<DoctorReply>>>(emptyMap())
+    private val attempts = MutableStateFlow<Map<String, List<ContactAttempt>>>(emptyMap())
+
+    override fun observeCases(): Flow<List<ConsultationCase>> =
+        cases.map { map -> map.values.sortedByDescending { it.createdAtEpochMs } }
+
+    override suspend fun getCase(id: String): ConsultationCase? = cases.value[id]
+
+    override suspend fun upsertCase(case: ConsultationCase) =
+        cases.update { it + (case.id to case) }
+
+    override suspend fun updateStatus(id: String, status: CaseStatus, sync: SyncState) {
+        cases.update { map ->
+            val current = map[id] ?: return@update map
+            map + (id to current.copy(status = status, syncState = sync))
+        }
+    }
+
+    override suspend fun deleteCase(id: String) {
+        cases.update { it - id }
+        // Tiru CASCADE: buang data anak milik kasus.
+        fields.update { it - id }
+        attachments.update { it - id }
+        replies.update { it - id }
+        attempts.update { it - id }
+    }
+
+    override suspend fun saveAssessmentFields(caseId: String, fields: Map<String, String?>) =
+        this.fields.update { it + (caseId to fields) }
+
+    override suspend fun getAssessmentFields(caseId: String): Map<String, String?> =
+        fields.value[caseId].orEmpty()
+
+    override suspend fun addAttachment(attachment: Attachment) =
+        attachments.update { map ->
+            map + (attachment.caseId to (map[attachment.caseId].orEmpty() + attachment))
+        }
+
+    override fun observeAttachments(caseId: String): Flow<List<Attachment>> =
+        attachments.map { it[caseId].orEmpty() }
+
+    override suspend fun addDoctorReply(reply: DoctorReply) =
+        replies.update { map ->
+            map + (reply.caseId to (map[reply.caseId].orEmpty() + reply))
+        }
+
+    override suspend fun getDoctorReplies(caseId: String): List<DoctorReply> =
+        replies.value[caseId].orEmpty()
+
+    override suspend fun addContactAttempt(caseId: String, attempt: ContactAttempt) =
+        attempts.update { map ->
+            map + (caseId to (map[caseId].orEmpty() + attempt))
+        }
+
+    override suspend fun getContactAttempts(caseId: String): List<ContactAttempt> =
+        attempts.value[caseId].orEmpty()
+
+    /** Snapshot semua kasus (untuk test/preview). */
+    fun snapshot(): Flow<Map<String, ConsultationCase>> = cases.asStateFlow()
+}

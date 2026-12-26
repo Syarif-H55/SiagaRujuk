@@ -1,0 +1,59 @@
+package com.kukakang.siagarujuk.data.local
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface ConsultationDao {
+
+    // --- consultation ---
+    @Upsert
+    suspend fun upsertCase(case: ConsultationEntity)
+
+    @Query("SELECT * FROM consultation ORDER BY createdAtEpochMs DESC")
+    fun observeCases(): Flow<List<ConsultationEntity>>
+
+    @Query("SELECT * FROM consultation WHERE id = :id")
+    suspend fun getCase(id: String): ConsultationEntity?
+
+    @Query("UPDATE consultation SET status = :status, syncState = :sync WHERE id = :id")
+    suspend fun updateStatus(id: String, status: String, sync: String)
+
+    @Query("DELETE FROM consultation WHERE id = :id")
+    suspend fun deleteCase(id: String)
+
+    // --- assessment_field ---
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertFields(fields: List<AssessmentFieldEntity>)
+
+    @Query("DELETE FROM assessment_field WHERE caseId = :caseId")
+    suspend fun deleteFields(caseId: String)
+
+    @Query("SELECT * FROM assessment_field WHERE caseId = :caseId")
+    suspend fun getFields(caseId: String): List<AssessmentFieldEntity>
+
+    // --- attachment ---
+    @Upsert
+    suspend fun upsertAttachment(attachment: AttachmentEntity)
+
+    @Query("SELECT * FROM attachment WHERE caseId = :caseId ORDER BY createdAtEpochMs ASC")
+    fun observeAttachments(caseId: String): Flow<List<AttachmentEntity>>
+
+    // --- doctor_reply ---
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertReply(reply: DoctorReplyEntity)
+
+    @Query("SELECT * FROM doctor_reply WHERE caseId = :caseId ORDER BY createdAtEpochMs ASC")
+    suspend fun getReplies(caseId: String): List<DoctorReplyEntity>
+
+    // --- contact_attempt ---
+    @Insert
+    suspend fun insertContactAttempt(attempt: ContactAttemptEntity)
+
+    @Query("SELECT * FROM contact_attempt WHERE caseId = :caseId ORDER BY startedAtEpochMs ASC")
+    suspend fun getContactAttempts(caseId: String): List<ContactAttemptEntity>
+}

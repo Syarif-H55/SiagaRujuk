@@ -1,0 +1,42 @@
+package com.kukakang.siagarujuk.domain.repository
+
+import com.kukakang.siagarujuk.domain.model.Attachment
+import com.kukakang.siagarujuk.domain.model.CaseStatus
+import com.kukakang.siagarujuk.domain.model.ConsultationCase
+import com.kukakang.siagarujuk.domain.model.ContactAttempt
+import com.kukakang.siagarujuk.domain.model.DoctorReply
+import com.kukakang.siagarujuk.domain.model.SyncState
+import kotlinx.coroutines.flow.Flow
+
+/**
+ * Sumber data kasus konsultasi. Composable/ViewModel hanya berbicara ke interface ini,
+ * tidak ke Room langsung (alur UI → ViewModel → Domain → Data).
+ */
+interface ConsultationRepository {
+
+    fun observeCases(): Flow<List<ConsultationCase>>
+
+    suspend fun getCase(id: String): ConsultationCase?
+
+    suspend fun upsertCase(case: ConsultationCase)
+
+    suspend fun updateStatus(id: String, status: CaseStatus, sync: SyncState)
+
+    suspend fun deleteCase(id: String)
+
+    suspend fun saveAssessmentFields(caseId: String, fields: Map<String, String?>)
+
+    suspend fun getAssessmentFields(caseId: String): Map<String, String?>
+
+    suspend fun addAttachment(attachment: Attachment)
+
+    fun observeAttachments(caseId: String): Flow<List<Attachment>>
+
+    suspend fun addDoctorReply(reply: DoctorReply)
+
+    suspend fun getDoctorReplies(caseId: String): List<DoctorReply>
+
+    suspend fun addContactAttempt(caseId: String, attempt: ContactAttempt)
+
+    suspend fun getContactAttempts(caseId: String): List<ContactAttempt>
+}

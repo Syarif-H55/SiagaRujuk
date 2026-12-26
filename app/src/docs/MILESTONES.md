@@ -1,0 +1,49 @@
+# Rencana Milestone — SiagaRujuk
+
+Kerjakan **satu milestone per sesi Claude Code** (kuota Pro terbatas). Di akhir tiap sesi: `./gradlew test` hijau, commit, dan perbarui centang 2.2 di lembar kerja.
+Tips hemat kuota: mulai dengan plan mode, jangan membaca seluruh repo, sebutkan file target, dan tutup sesi bila konteks sudah panjang.
+
+## M0 — Setup proyek
+- Proyek Compose (Material 3), minSdk 26, targetSdk terbaru, Kotlin DSL + `libs.versions.toml`.
+- Dependensi: Compose BOM, Navigation Compose, Lifecycle ViewModel Compose, Room (+KSP), DataStore, WorkManager, CameraX, Coroutines, JUnit, MockK atau fake manual, Compose UI test.
+- Struktur paket sesuai `CLAUDE.md`, tema dengan warna triase.
+- **Selesai bila:** aplikasi membuka layar kosong "SiagaRujuk", `./gradlew test` hijau.
+
+## M1 — Domain dan test (tanpa UI)
+- Model (`ConsultationCase`, `Attachment`, …), enum, `EmergencyAssessment` + 4 subclass, `TriageRules`, `validateVitals()`.
+- `CommunicationChannel` + 3 implementasi simulasi dan `ContactChainUseCase`.
+- Test: semua 18 kasus di `TRIAGE_SPEC.md`, `FallbackChainTest` (video gagal → klip → voice note → teks).
+- **Selesai bila:** semua test domain hijau. Centang: Kotlin dasar, OOP, unit test.
+
+## M2 — Data (Room, Repository, Fake service, DataStore)
+- Entity/DAO/Database (5 tabel), `RoomConsultationRepository` (`internal`), `InMemoryConsultationRepository`.
+- `RemoteConsultationService`, `FakeRemoteConsultationService` (jeda dan kegagalan acak yang bisa diatur), `OfflineRemoteConsultationService`.
+- `UserPrefsDataStore` (peran, mode hemat data, batas klip).
+- **Selesai bila:** test repository (in-memory dan Room instrumented ringan) hijau. Centang: Room, DataStore, Repository, Coroutines.
+
+## M3 — Navigasi dan layar petugas inti
+- `AppNavHost` + `Routes`, `RoleSelectScreen`, `HomeScreen`, `CategorySelectScreen`, `CaseFormScreen` + `CaseFormViewModel`.
+- Kartu triase hidup di formulir, simpan ke Room dengan status antre.
+- **Selesai bila:** bisa membuat kasus tiap kategori dan melihatnya di beranda. `CaseFormScreenTest` hijau. Centang: Compose, Navigation, MVVM, StateFlow.
+
+## M4 — Antrean kirim dan notifikasi
+- `SyncWorker` (kirim data kecil dulu, lampiran menyusul), kebijakan ulang, status kasus.
+- `NotificationHelper`, izin `POST_NOTIFICATIONS`, `PermissionHandler`.
+- **Selesai bila:** dengan `OfflineRemoteConsultationService` kasus tetap antre, dengan Fake tersinkron, notifikasi balasan muncul. Centang: WorkManager, Notification, permission.
+
+## M5 — Lampiran dan rantai komunikasi
+- `CaptureScreen` (CameraX foto, rekam klip dengan batas ~2 menit dan hitung mundur, voice note).
+- `ContactChainScreen` menampilkan tahap, status, tombol Lewati. Kompres lampiran bila mode hemat data aktif.
+- **Selesai bila:** rantai berjalan end-to-end dengan kegagalan simulasi. Centang: CameraX, interface.
+
+## M6 — Sisi dokter dan polesan
+- `DoctorInboxScreen` (terurut triase lalu waktu tunggu, lambda/HOF di `CaseListViewModel`), `DoctorCaseScreen` (saran + keputusan rujuk), `CaseDetailScreen` dengan `AnimatedVisibility`, `toSummaryText()` + tombol salin, `SettingsScreen`.
+- **Selesai bila:** alur petugas → dokter → notifikasi balasan jalan. Centang: LazyColumn, animasi, extension.
+
+## M7 — Pengujian akhir dan dokumentasi
+- Jalankan semua test, uji tanpa jaringan, uji tiap izin ditolak, periksa daftar 2.2, kumpulkan tangkapan layar untuk expo.
+- Perbarui lembar kerja (link repo, centang akhir) dan samakan prototype Figma PAIM.
+- **Selesai bila:** semua kotak 2.2 ☑ atau diberi alasan tertulis.
+
+## Hal yang dibuat terakhir (jangan sebelum M6)
+Ekspor ringkasan lanjutan, animasi tambahan, dan ikon/branding.

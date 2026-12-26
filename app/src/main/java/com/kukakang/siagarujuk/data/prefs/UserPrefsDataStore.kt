@@ -1,0 +1,58 @@
+package com.kukakang.siagarujuk.data.prefs
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.kukakang.siagarujuk.domain.model.UserRole
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+/** Preferensi pengguna: peran, mode hemat data, batas durasi klip. */
+data class UserPrefs(
+    val role: UserRole?,
+    val dataSaver: Boolean,
+    val clipLimitMinutes: Int,
+)
+
+private val Context.userPrefsDataStore: DataStore<Preferences> by preferencesDataStore(name = "user_prefs")
+
+class UserPrefsDataStore(private val context: Context) {
+
+    val prefs: Flow<UserPrefs> = context.userPrefsDataStore.data.map { p ->
+        UserPrefs(
+            role = p[KEY_ROLE]?.let { runCatching { UserRole.valueOf(it) }.getOrNull() },
+            dataSaver = p[KEY_DATA_SAVER] ?: false,
+            clipLimitMinutes = (p[KEY_CLIP_LIMIT] ?: DEFAULT_CLIP_MINUTES)
+                .coerceIn(MIN_CLIP_MINUTES, MAX_CLIP_MINUTES),
+        )
+    }
+
+    suspend fun setRole(role: UserRole) {
+        context.userPrefsDataStore.edit { it[KEY_ROLE] = role.name }
+    }
+
+    suspend fun setDataSaver(enabled: Boolean) {
+        context.userPrefsDataStore.edit { it[KEY_DATA_SAVER] = enabled }
+    }
+
+    suspend fun setClipLimitMinutes(minutes: Int) {
+        context.userPrefsDataStore.edit {
+            it[KEY_CLIP_LIMIT] = minutes.coerceIn(MIN_CLIP_MINUTES, MAX_CLIP_MINUTES)
+        }
+    }
+
+    companion object {
+        const val DEFAULT_CLIP_MINUTES = 2
+        const val MIN_CLIP_MINUTES = 1
+        const val MAX_CLIP_MINUTES = 3
+
+        private val KEY_ROLE = stringPreferencesKey("role")
+        private val KEY_DATA_SAVER = booleanPreferencesKey("data_saver")
+        private val KEY_CLIP_LIMIT = intPreferencesKey("clip_limit_minutes")
+    }
+}
