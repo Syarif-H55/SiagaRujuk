@@ -9,7 +9,7 @@ import com.kukakang.siagarujuk.domain.model.ConsultationCase
  */
 class OfflineRemoteConsultationService : RemoteConsultationService {
 
-    override suspend fun sendCase(case: ConsultationCase): RemoteResult =
+    override suspend fun sendCase(case: ConsultationCase, fields: Map<String, String?>): RemoteResult =
         RemoteResult.Failure("Offline: data diantrekan, akan dicoba lagi")
 
     override suspend fun uploadAttachment(attachment: Attachment): RemoteResult =

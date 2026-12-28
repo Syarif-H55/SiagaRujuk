@@ -28,6 +28,9 @@ interface ConsultationRepository {
 
     suspend fun updateStatus(id: String, status: CaseStatus, sync: SyncState)
 
+    /** Kasus ANTRE, urut kirim: paling gawat dulu, lalu yang paling lama menunggu. */
+    suspend fun getUnsentCases(): List<ConsultationCase>
+
     suspend fun deleteCase(id: String)
 
     suspend fun saveAssessmentFields(caseId: String, fields: Map<String, String?>)
@@ -38,6 +41,11 @@ interface ConsultationRepository {
 
     fun observeAttachments(caseId: String): Flow<List<Attachment>>
 
+    /** Lampiran yang belum terunggah milik kasus yang datanya sudah terkirim, terlama dulu. */
+    suspend fun getUnsentAttachments(): List<Attachment>
+
+    suspend fun updateAttachmentState(id: String, state: SyncState)
+
     suspend fun addDoctorReply(reply: DoctorReply)
 
     suspend fun getDoctorReplies(caseId: String): List<DoctorReply>
@@ -46,3 +54,7 @@ interface ConsultationRepository {
 
     suspend fun getContactAttempts(caseId: String): List<ContactAttempt>
 }
+
+/** Urutan kirim bersama untuk semua implementasi (MERAH = ordinal terkecil). */
+internal val SEND_ORDER: Comparator<ConsultationCase> =
+    compareBy({ it.triageLevel.ordinal }, { it.createdAtEpochMs })

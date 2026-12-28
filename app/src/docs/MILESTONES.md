@@ -34,16 +34,21 @@ Tips hemat kuota: mulai dengan plan mode, jangan membaca seluruh repo, sebutkan 
 - `SyncWorker` (kirim data kecil dulu, lampiran menyusul), kebijakan ulang, status kasus.
 - Status jaringan di beranda (ikon + teks: Online, Sinyal lemah, Offline), ditunda dari M3.
 - `NotificationHelper`, izin `POST_NOTIFICATIONS`, `PermissionHandler`.
-- **Selesai bila:** dengan `OfflineRemoteConsultationService` kasus tetap antre, dengan Fake tersinkron, notifikasi balasan muncul. Centang: WorkManager, Notification, permission.
+- **Selesai bila:** dengan `OfflineRemoteConsultationService` kasus tetap antre, dengan Fake tersinkron, notifikasi status kirim muncul. Centang: WorkManager, Notification.
+- **Catatan keputusan M4:**
+  - Notifikasi balasan dokter pindah ke M6 bersama balasan templated. Permission runtime dicentang di M5 setelah kamera dan mikrofon ada.
+  - "Sinyal lemah" = tersambung tetapi belum tervalidasi, atau perkiraan unduh < 500 kbps (asumsi tim).
+  - Indikator beranda membaca jaringan perangkat, sedangkan hasil kirim mengikuti `NetworkMode` simulasi (default Normal), sehingga keduanya bisa berbeda.
 
 ## M5 — Lampiran dan rantai komunikasi
 - `CaptureScreen` (CameraX foto, rekam klip dengan batas ~2 menit dan hitung mundur, voice note).
 - `ContactChainScreen` menampilkan tahap, status, tombol Lewati. Kompres lampiran bila mode hemat data aktif.
-- **Selesai bila:** rantai berjalan end-to-end dengan kegagalan simulasi. Centang: CameraX, interface.
+- **Selesai bila:** rantai berjalan end-to-end dengan kegagalan simulasi. Centang: CameraX, permission, interface.
 
 ## M6 — Sisi dokter dan polesan
+- Balasan dokter templated 10–30 detik dan notifikasi balasan (dipindah dari M4), pilihan `NetworkMode` di `SettingsScreen`.
 - `DoctorInboxScreen` (terurut triase lalu waktu tunggu, lambda/HOF di `CaseListViewModel`), `DoctorCaseScreen` (saran + keputusan rujuk), `CaseDetailScreen` dengan `AnimatedVisibility`, `toSummaryText()` + tombol salin, `SettingsScreen`.
-- **Selesai bila:** alur petugas → dokter → notifikasi balasan jalan. Centang: LazyColumn, animasi, extension.
+- **Selesai bila:** alur petugas → dokter → notifikasi balasan jalan. Centang: LazyColumn, MVVM (`DoctorInboxViewModel`), animasi, extension.
 
 ## M7 — Pengujian akhir dan dokumentasi
 - Jalankan semua test, uji tanpa jaringan, uji tiap izin ditolak, periksa daftar 2.2, kumpulkan tangkapan layar untuk expo.

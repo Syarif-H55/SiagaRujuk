@@ -181,4 +181,16 @@ class CaseFormViewModelTest {
         assertEquals(listOf("kasus-1"), repo.observeCases().first().map { it.id })
         assertEquals("12", repo.getAssessmentFields("kasus-1")["gcs"])
     }
+
+    @Test
+    fun pengirimanDijadwalkanHanyaSetelahTersimpan() = runTest {
+        var requests = 0
+        val vm = CaseFormViewModel(EmergencyCategory.TRAUMA, repo, clock, requestSync = { requests++ })
+        vm.set("sbp", "400")
+        vm.onEvent(CaseFormEvent.Submit)
+        assertEquals(0, requests)
+        vm.set("sbp", "120")
+        vm.onEvent(CaseFormEvent.Submit)
+        assertEquals(1, requests)
+    }
 }

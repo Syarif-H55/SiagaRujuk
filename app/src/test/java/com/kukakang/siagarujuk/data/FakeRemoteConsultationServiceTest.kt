@@ -26,18 +26,18 @@ class FakeRemoteConsultationServiceTest {
     @Test
     fun fake_probabilitasGagalNol_selaluSukses() = runTest {
         val svc = FakeRemoteConsultationService(FakeNetworkConfig(failureProbability = 0.0))
-        assertEquals(RemoteResult.Success, svc.sendCase(case))
+        assertEquals(RemoteResult.Success, svc.sendCase(case, emptyMap()))
     }
 
     @Test
     fun fake_probabilitasGagalSatu_selaluGagal() = runTest {
         val svc = FakeRemoteConsultationService(FakeNetworkConfig(failureProbability = 1.0))
-        assertTrue(svc.sendCase(case) is RemoteResult.Failure)
+        assertTrue(svc.sendCase(case, emptyMap()) is RemoteResult.Failure)
     }
 
     @Test
     fun offline_selaluGagal() = runTest {
         val svc = OfflineRemoteConsultationService()
-        assertTrue(svc.sendCase(case) is RemoteResult.Failure)
+        assertTrue(svc.sendCase(case, emptyMap()) is RemoteResult.Failure)
     }
 }

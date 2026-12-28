@@ -20,9 +20,12 @@ import com.kukakang.siagarujuk.ui.screens.HomeScreen
 import com.kukakang.siagarujuk.ui.screens.NotYetAvailableScreen
 import com.kukakang.siagarujuk.ui.screens.RoleSelectScreen
 import com.kukakang.siagarujuk.viewmodel.CaseFormViewModel
+import com.kukakang.siagarujuk.util.PermissionHandler
+import com.kukakang.siagarujuk.viewmodel.CaseListEvent
 import com.kukakang.siagarujuk.viewmodel.CaseListViewModel
 import com.kukakang.siagarujuk.viewmodel.RoleSelectEvent
 import com.kukakang.siagarujuk.viewmodel.RoleSelectViewModel
+import kotlinx.coroutines.flow.map
 
 /**
  * Graf navigasi. Composable layar hanya menerima state + callback; ViewModel dibuat di sini
@@ -46,8 +49,19 @@ fun AppNavHost(
         }
 
         composable(Routes.HOME) {
-            val vm: CaseListViewModel = viewModel(factory = CaseListViewModel.factory(container.consultationRepository))
+            val vm: CaseListViewModel = viewModel(
+                factory = CaseListViewModel.factory(
+                    repository = container.consultationRepository,
+                    networkStatus = container.networkMonitor.status,
+                    notificationAsked = container.userPrefs.prefs.map { it.notificationAsked },
+                    saveNotificationAsked = container.userPrefs::setNotificationAsked,
+                ),
+            )
             val state by vm.uiState.collectAsStateWithLifecycle()
+            PermissionHandler.RequestNotificationPermission(
+                shouldAsk = state.shouldAskNotification,
+                onAsked = { vm.onEvent(CaseListEvent.NotificationAsked) },
+            )
             HomeScreen(
                 state = state,
                 onNewCase = { navController.navigate(Routes.NEW_CATEGORY) },
@@ -74,7 +88,7 @@ fun AppNavHost(
                 return@composable
             }
             val vm: CaseFormViewModel = viewModel(
-                factory = CaseFormViewModel.factory(category, container.consultationRepository),
+                factory = CaseFormViewModel.factory(category, container.consultationRepository, container::requestSync),
             )
             val state by vm.uiState.collectAsStateWithLifecycle()
             CaseFormScreen(

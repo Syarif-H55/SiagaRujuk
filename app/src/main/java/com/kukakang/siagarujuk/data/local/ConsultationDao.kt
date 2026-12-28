@@ -31,6 +31,11 @@ interface ConsultationDao {
     @Query("DELETE FROM consultation WHERE id = :id")
     suspend fun deleteCase(id: String)
 
+    /** Belum terkirim = masih ANTRE, termasuk MENGIRIM yang tertinggal saat aplikasi mati. */
+    @Transaction
+    @Query("SELECT * FROM consultation WHERE status = 'ANTRE'")
+    suspend fun getQueuedCases(): List<CaseWithAttachments>
+
     // --- assessment_field ---
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertFields(fields: List<AssessmentFieldEntity>)
@@ -61,6 +66,17 @@ interface ConsultationDao {
 
     @Query("SELECT * FROM attachment WHERE caseId = :caseId ORDER BY createdAtEpochMs ASC")
     fun observeAttachments(caseId: String): Flow<List<AttachmentEntity>>
+
+    /** Lampiran menyusul: hanya milik kasus yang datanya sudah terkirim. */
+    @Query(
+        "SELECT a.* FROM attachment a JOIN consultation c ON c.id = a.caseId " +
+            "WHERE a.uploadState != 'BERHASIL' AND c.status NOT IN ('DRAFT', 'ANTRE') " +
+            "ORDER BY a.createdAtEpochMs ASC",
+    )
+    suspend fun getUnsentAttachments(): List<AttachmentEntity>
+
+    @Query("UPDATE attachment SET uploadState = :state WHERE id = :id")
+    suspend fun updateAttachmentState(id: String, state: String)
 
     // --- doctor_reply ---
     @Insert(onConflict = OnConflictStrategy.REPLACE)

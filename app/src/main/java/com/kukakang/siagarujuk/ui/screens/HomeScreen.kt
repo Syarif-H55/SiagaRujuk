@@ -23,7 +23,9 @@ import androidx.compose.ui.unit.dp
 import com.kukakang.siagarujuk.domain.model.CaseStatus
 import com.kukakang.siagarujuk.domain.model.ConsultationCase
 import com.kukakang.siagarujuk.domain.model.EmergencyCategory
+import com.kukakang.siagarujuk.domain.model.NetworkStatus
 import com.kukakang.siagarujuk.domain.model.TriageLevel
+import com.kukakang.siagarujuk.ui.components.NetworkIndicator
 import com.kukakang.siagarujuk.ui.components.PrimaryButton
 import com.kukakang.siagarujuk.ui.components.SiagaTopBar
 import com.kukakang.siagarujuk.ui.components.SimulationBanner
@@ -52,6 +54,7 @@ fun HomeScreen(
                 .padding(padding),
         ) {
             SimulationBanner()
+            state.network?.let { NetworkIndicator(it) }
             if (!state.isLoading && state.cases.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text("Belum ada kasus", style = MaterialTheme.typography.titleMedium)
@@ -105,6 +108,7 @@ private fun HomePreview() {
                     ),
                 ),
                 isLoading = false,
+                network = NetworkStatus.ONLINE,
             ),
             onNewCase = {},
             onBack = {},

@@ -8,6 +8,7 @@ import com.kukakang.siagarujuk.domain.model.ContactAttempt
 import com.kukakang.siagarujuk.domain.model.DoctorReply
 import com.kukakang.siagarujuk.domain.model.SyncState
 import com.kukakang.siagarujuk.domain.repository.ConsultationRepository
+import com.kukakang.siagarujuk.domain.repository.SEND_ORDER
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -57,6 +58,12 @@ class InMemoryConsultationRepository(
         }
     }
 
+    override suspend fun getUnsentCases(): List<ConsultationCase> =
+        cases.value.values
+            .filter { it.status == CaseStatus.ANTRE }
+            .map { it.withDerivedAttachment(attachments.value) }
+            .sortedWith(SEND_ORDER)
+
     override suspend fun deleteCase(id: String) {
         cases.update { it - id }
         // Tiru CASCADE: buang data anak milik kasus.
@@ -74,11 +81,22 @@ class InMemoryConsultationRepository(
 
     override suspend fun addAttachment(attachment: Attachment) =
         attachments.update { map ->
-            map + (attachment.caseId to (map[attachment.caseId].orEmpty() + attachment))
+            map + (attachment.caseId to (map[attachment.caseId].orEmpty().filter { it.id != attachment.id } + attachment))
         }
 
     override fun observeAttachments(caseId: String): Flow<List<Attachment>> =
         attachments.map { it[caseId].orEmpty() }
+
+    override suspend fun getUnsentAttachments(): List<Attachment> =
+        attachments.value.values.flatten()
+            .filter { it.uploadState != SyncState.BERHASIL }
+            .filter { a -> cases.value[a.caseId]?.status !in setOf(null, CaseStatus.DRAFT, CaseStatus.ANTRE) }
+            .sortedBy { it.createdAtEpochMs }
+
+    override suspend fun updateAttachmentState(id: String, state: SyncState) =
+        attachments.update { map ->
+            map.mapValues { (_, list) -> list.map { if (it.id == id) it.copy(uploadState = state) else it } }
+        }
 
     override suspend fun addDoctorReply(reply: DoctorReply) =
         replies.update { map ->

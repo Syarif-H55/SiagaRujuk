@@ -66,12 +66,14 @@ data class CaseFormUiState(
 
 /**
  * ViewModel formulir kasus baru. Triase dihitung ulang setiap kali isian berubah
- * (kartu triase hidup), dan kasus disimpan dengan status ANTRE.
+ * (kartu triase hidup), dan kasus disimpan dengan status ANTRE,
+ * lalu [requestSync] menjadwalkan pengiriman.
  */
 class CaseFormViewModel(
     private val category: EmergencyCategory,
     private val repository: ConsultationRepository,
     private val clock: Clock = Clock.systemDefaultZone(),
+    private val requestSync: () -> Unit = {},
     newId: () -> String = { UUID.randomUUID().toString() },
 ) : ViewModel() {
 
@@ -125,6 +127,7 @@ class CaseFormViewModel(
             )
             try {
                 repository.saveCaseWithFields(case, assessment.toFieldMap())
+                requestSync()
                 _uiState.update { it.copy(isSaving = false, savedCaseId = case.id) }
             } catch (e: CancellationException) {
                 throw e
@@ -187,9 +190,9 @@ class CaseFormViewModel(
         fun factory(
             category: EmergencyCategory,
             repository: ConsultationRepository,
-            clock: Clock = Clock.systemDefaultZone(),
+            requestSync: () -> Unit,
         ): ViewModelProvider.Factory = viewModelFactory {
-            initializer { CaseFormViewModel(category, repository, clock) }
+            initializer { CaseFormViewModel(category, repository, requestSync = requestSync) }
         }
     }
 }

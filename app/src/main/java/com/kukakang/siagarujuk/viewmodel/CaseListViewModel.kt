@@ -6,7 +6,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.kukakang.siagarujuk.domain.model.ConsultationCase
+import com.kukakang.siagarujuk.domain.model.NetworkStatus
 import com.kukakang.siagarujuk.domain.repository.ConsultationRepository
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,7 +18,14 @@ import kotlinx.coroutines.launch
 data class CaseListUiState(
     val cases: List<ConsultationCase> = emptyList(),
     val isLoading: Boolean = true,
+    /** null = belum diketahui. */
+    val network: NetworkStatus? = null,
+    val shouldAskNotification: Boolean = false,
 )
+
+sealed interface CaseListEvent {
+    data object NotificationAsked : CaseListEvent
+}
 
 /**
  * Daftar kasus untuk beranda petugas (terbaru dulu, urutan dari repository).
@@ -24,6 +33,9 @@ data class CaseListUiState(
  */
 class CaseListViewModel(
     repository: ConsultationRepository,
+    networkStatus: Flow<NetworkStatus>,
+    notificationAsked: Flow<Boolean>,
+    private val saveNotificationAsked: suspend () -> Unit,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CaseListUiState())
@@ -35,11 +47,28 @@ class CaseListViewModel(
                 _uiState.update { it.copy(cases = cases, isLoading = false) }
             }
         }
+        viewModelScope.launch {
+            networkStatus.collect { status -> _uiState.update { it.copy(network = status) } }
+        }
+        viewModelScope.launch {
+            notificationAsked.collect { asked -> _uiState.update { it.copy(shouldAskNotification = !asked) } }
+        }
+    }
+
+    fun onEvent(event: CaseListEvent) {
+        when (event) {
+            CaseListEvent.NotificationAsked -> viewModelScope.launch { saveNotificationAsked() }
+        }
     }
 
     companion object {
-        fun factory(repository: ConsultationRepository): ViewModelProvider.Factory = viewModelFactory {
-            initializer { CaseListViewModel(repository) }
+        fun factory(
+            repository: ConsultationRepository,
+            networkStatus: Flow<NetworkStatus>,
+            notificationAsked: Flow<Boolean>,
+            saveNotificationAsked: suspend () -> Unit,
+        ): ViewModelProvider.Factory = viewModelFactory {
+            initializer { CaseListViewModel(repository, networkStatus, notificationAsked, saveNotificationAsked) }
         }
     }
 }

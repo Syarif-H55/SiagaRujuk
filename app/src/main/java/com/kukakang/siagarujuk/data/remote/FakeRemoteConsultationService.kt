@@ -21,7 +21,7 @@ class FakeRemoteConsultationService(
     private val random: Random = Random.Default,
 ) : RemoteConsultationService {
 
-    override suspend fun sendCase(case: ConsultationCase): RemoteResult =
+    override suspend fun sendCase(case: ConsultationCase, fields: Map<String, String?>): RemoteResult =
         simulate("Pengiriman data kasus gagal (sinyal lemah)")
 
     override suspend fun uploadAttachment(attachment: Attachment): RemoteResult =

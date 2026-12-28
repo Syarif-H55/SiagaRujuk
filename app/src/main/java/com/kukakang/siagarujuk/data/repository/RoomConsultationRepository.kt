@@ -11,6 +11,7 @@ import com.kukakang.siagarujuk.domain.model.ContactAttempt
 import com.kukakang.siagarujuk.domain.model.DoctorReply
 import com.kukakang.siagarujuk.domain.model.SyncState
 import com.kukakang.siagarujuk.domain.repository.ConsultationRepository
+import com.kukakang.siagarujuk.domain.repository.SEND_ORDER
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -33,6 +34,9 @@ internal class RoomConsultationRepository(
     override suspend fun updateStatus(id: String, status: CaseStatus, sync: SyncState) =
         dao.updateStatus(id, status.name, sync.name)
 
+    override suspend fun getUnsentCases(): List<ConsultationCase> =
+        dao.getQueuedCases().map { it.toDomain() }.sortedWith(SEND_ORDER)
+
     override suspend fun deleteCase(id: String) = dao.deleteCase(id)
 
     override suspend fun saveCaseWithFields(case: ConsultationCase, fields: Map<String, String?>) =
@@ -52,6 +56,12 @@ internal class RoomConsultationRepository(
 
     override fun observeAttachments(caseId: String): Flow<List<Attachment>> =
         dao.observeAttachments(caseId).map { list -> list.map { it.toDomain() } }
+
+    override suspend fun getUnsentAttachments(): List<Attachment> =
+        dao.getUnsentAttachments().map { it.toDomain() }
+
+    override suspend fun updateAttachmentState(id: String, state: SyncState) =
+        dao.updateAttachmentState(id, state.name)
 
     override suspend fun addDoctorReply(reply: DoctorReply) = dao.insertReply(reply.toEntity())
 

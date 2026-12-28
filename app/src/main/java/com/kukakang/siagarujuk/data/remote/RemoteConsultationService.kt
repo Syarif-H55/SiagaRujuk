@@ -14,6 +14,7 @@ sealed interface RemoteResult {
  * semua implementasi adalah simulasi. Pengiriman data kecil didahulukan, lampiran menyusul (M4).
  */
 interface RemoteConsultationService {
-    suspend fun sendCase(case: ConsultationCase): RemoteResult
+    /** [fields] = isian kategori. Pengiriman ulang dengan id kasus yang sama harus aman. */
+    suspend fun sendCase(case: ConsultationCase, fields: Map<String, String?>): RemoteResult
     suspend fun uploadAttachment(attachment: Attachment): RemoteResult
 }

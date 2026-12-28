@@ -17,6 +17,8 @@ data class UserPrefs(
     val role: UserRole?,
     val dataSaver: Boolean,
     val clipLimitMinutes: Int,
+    /** Izin notifikasi hanya diminta sekali, saat pertama masuk beranda. */
+    val notificationAsked: Boolean,
 )
 
 private val Context.userPrefsDataStore: DataStore<Preferences> by preferencesDataStore(name = "user_prefs")
@@ -29,6 +31,7 @@ class UserPrefsDataStore(private val context: Context) {
             dataSaver = p[KEY_DATA_SAVER] ?: false,
             clipLimitMinutes = (p[KEY_CLIP_LIMIT] ?: DEFAULT_CLIP_MINUTES)
                 .coerceIn(MIN_CLIP_MINUTES, MAX_CLIP_MINUTES),
+            notificationAsked = p[KEY_NOTIFICATION_ASKED] ?: false,
         )
     }
 
@@ -46,6 +49,10 @@ class UserPrefsDataStore(private val context: Context) {
         }
     }
 
+    suspend fun setNotificationAsked() {
+        context.userPrefsDataStore.edit { it[KEY_NOTIFICATION_ASKED] = true }
+    }
+
     companion object {
         const val DEFAULT_CLIP_MINUTES = 2
         const val MIN_CLIP_MINUTES = 1
@@ -54,5 +61,6 @@ class UserPrefsDataStore(private val context: Context) {
         private val KEY_ROLE = stringPreferencesKey("role")
         private val KEY_DATA_SAVER = booleanPreferencesKey("data_saver")
         private val KEY_CLIP_LIMIT = intPreferencesKey("clip_limit_minutes")
+        private val KEY_NOTIFICATION_ASKED = booleanPreferencesKey("notification_asked")
     }
 }
