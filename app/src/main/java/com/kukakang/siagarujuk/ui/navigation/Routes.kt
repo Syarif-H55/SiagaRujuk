@@ -3,11 +3,14 @@ package com.kukakang.siagarujuk.ui.navigation
 import com.kukakang.siagarujuk.domain.model.AttachmentType
 import com.kukakang.siagarujuk.domain.model.EmergencyCategory
 
-/** Seluruh route aplikasi (lihat CLAUDE.md). Di M3 baru sebagian yang didaftarkan di NavHost. */
+/** Seluruh route aplikasi (lihat CLAUDE.md). Sebagian baru didaftarkan di NavHost pada M6. */
 object Routes {
     const val ARG_CATEGORY = "category"
     const val ARG_CASE_ID = "caseId"
     const val ARG_TYPE = "type"
+
+    /** Hasil dari layar rekam: lewati rantai kontak sampai tahap ini (nama ChannelType). */
+    const val RESULT_SKIP_TO = "skipTo"
 
     const val ROLE = "role"
     const val HOME = "home"

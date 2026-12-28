@@ -12,17 +12,25 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.kukakang.siagarujuk.AppContainer
+import com.kukakang.siagarujuk.domain.channel.ChannelType
+import com.kukakang.siagarujuk.domain.model.AttachmentType
 import com.kukakang.siagarujuk.domain.model.EmergencyCategory
 import com.kukakang.siagarujuk.domain.model.UserRole
+import com.kukakang.siagarujuk.ui.screens.CaptureExits
+import com.kukakang.siagarujuk.ui.screens.CaptureScreen
 import com.kukakang.siagarujuk.ui.screens.CaseFormScreen
 import com.kukakang.siagarujuk.ui.screens.CategorySelectScreen
+import com.kukakang.siagarujuk.ui.screens.ContactChainScreen
 import com.kukakang.siagarujuk.ui.screens.HomeScreen
 import com.kukakang.siagarujuk.ui.screens.NotYetAvailableScreen
 import com.kukakang.siagarujuk.ui.screens.RoleSelectScreen
-import com.kukakang.siagarujuk.viewmodel.CaseFormViewModel
 import com.kukakang.siagarujuk.util.PermissionHandler
+import com.kukakang.siagarujuk.viewmodel.CaptureViewModel
+import com.kukakang.siagarujuk.viewmodel.CaseFormViewModel
 import com.kukakang.siagarujuk.viewmodel.CaseListEvent
 import com.kukakang.siagarujuk.viewmodel.CaseListViewModel
+import com.kukakang.siagarujuk.viewmodel.ContactChainEvent
+import com.kukakang.siagarujuk.viewmodel.ContactChainViewModel
 import com.kukakang.siagarujuk.viewmodel.RoleSelectEvent
 import com.kukakang.siagarujuk.viewmodel.RoleSelectViewModel
 import kotlinx.coroutines.flow.map
@@ -94,9 +102,82 @@ fun AppNavHost(
             CaseFormScreen(
                 state = state,
                 onEvent = vm::onEvent,
-                // Rantai kontak (case/{id}/contact) baru ada di M5; untuk M3 kembali ke beranda.
-                onSaved = { navController.popBackStack(Routes.HOME, inclusive = false) },
+                onSaved = { caseId ->
+                    navController.navigate(Routes.caseContact(caseId)) { popUpTo(Routes.HOME) }
+                },
                 onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(
+            route = Routes.CASE_CONTACT,
+            arguments = listOf(navArgument(Routes.ARG_CASE_ID) { type = NavType.StringType }),
+        ) { entry ->
+            val caseId = entry.arguments?.getString(Routes.ARG_CASE_ID).orEmpty()
+            val vm: ContactChainViewModel = viewModel(
+                factory = ContactChainViewModel.factory(
+                    caseId = caseId,
+                    repository = container.consultationRepository,
+                    chain = container.contactChain,
+                    networkStatus = container.networkMonitor.status,
+                ),
+            )
+            val state by vm.uiState.collectAsStateWithLifecycle()
+            val skipTo by entry.savedStateHandle.getStateFlow<String?>(Routes.RESULT_SKIP_TO, null)
+                .collectAsStateWithLifecycle()
+            LaunchedEffect(skipTo) {
+                val target = ChannelType.entries.firstOrNull { it.name == skipTo } ?: return@LaunchedEffect
+                vm.onEvent(ContactChainEvent.SkipTo(target))
+                entry.savedStateHandle[Routes.RESULT_SKIP_TO] = null
+            }
+            ContactChainScreen(
+                state = state,
+                onEvent = vm::onEvent,
+                onCapture = { type -> navController.navigate(Routes.capture(caseId, type)) },
+                onDone = { navController.popBackStack(Routes.HOME, inclusive = false) },
+            )
+        }
+
+        composable(
+            route = Routes.CAPTURE,
+            arguments = listOf(
+                navArgument(Routes.ARG_CASE_ID) { type = NavType.StringType },
+                navArgument(Routes.ARG_TYPE) { type = NavType.StringType },
+            ),
+        ) { entry ->
+            val caseId = entry.arguments?.getString(Routes.ARG_CASE_ID)
+            val type = entry.arguments?.getString(Routes.ARG_TYPE)
+                ?.let { arg -> AttachmentType.entries.firstOrNull { it.name == arg } }
+            if (caseId == null || type == null) {
+                LaunchedEffect(Unit) { navController.popBackStack() }
+                return@composable
+            }
+            val vm: CaptureViewModel = viewModel(
+                factory = CaptureViewModel.factory(
+                    caseId = caseId,
+                    type = type,
+                    repository = container.consultationRepository,
+                    storage = container.attachmentStorage,
+                    prefs = container.userPrefs.prefs,
+                    requestSync = container::requestSync,
+                ),
+            )
+            val state by vm.uiState.collectAsStateWithLifecycle()
+            // Hanya menutup layar rekam ini; ketukan ganda tidak ikut menutup layar kontak.
+            val close = { navController.popBackStack(Routes.CAPTURE, inclusive = true) }
+            val skipTo = { target: ChannelType ->
+                navController.previousBackStackEntry?.savedStateHandle?.set(Routes.RESULT_SKIP_TO, target.name)
+                close()
+            }
+            CaptureScreen(
+                state = state,
+                onEvent = vm::onEvent,
+                onSaved = { close() },
+                exits = CaptureExits(
+                    onBack = { close() },
+                    onUseVoiceNote = { skipTo(ChannelType.VOICE_NOTE) },
+                    onSkipToText = { skipTo(ChannelType.TEXT) },
+                ),
             )
         }
 

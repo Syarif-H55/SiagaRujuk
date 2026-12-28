@@ -44,6 +44,13 @@ Tips hemat kuota: mulai dengan plan mode, jangan membaca seluruh repo, sebutkan 
 - `CaptureScreen` (CameraX foto, rekam klip dengan batas ~2 menit dan hitung mundur, voice note).
 - `ContactChainScreen` menampilkan tahap, status, tombol Lewati. Kompres lampiran bila mode hemat data aktif.
 - **Selesai bila:** rantai berjalan end-to-end dengan kegagalan simulasi. Centang: CameraX, permission, interface.
+- **Catatan keputusan M5:**
+  - Tahap dijalankan satu per satu lewat `ContactChainUseCase.runStage()`, karena klip dan voice note menunggu petugas merekam.
+  - Video call gagal bila `NetworkMode` ≠ Normal **atau** jaringan perangkat bukan Online, sehingga fallback bisa didemokan dengan mode pesawat sebelum `SettingsScreen` ada.
+  - Rekaman yang gagal terkirim tetap di antrean `SyncWorker`; rantai lanjut ke tahap yang lebih ringan.
+  - Catatan teks = ringkasan otomatis dari data kasus, tanpa kolom ketik. Samakan dengan `toSummaryText()` di M6.
+  - Mode hemat data: foto maks. 1280 px (JPEG 70), klip direkam dengan kualitas SD. Voice note memakai batas durasi klip.
+  - Belum bisa sampai M6: mengubah hemat data/batas klip dari aplikasi, dan membuka lagi rantai kontak dari beranda.
 
 ## M6 — Sisi dokter dan polesan
 - Balasan dokter templated 10–30 detik dan notifikasi balasan (dipindah dari M4), pilihan `NetworkMode` di `SettingsScreen`.

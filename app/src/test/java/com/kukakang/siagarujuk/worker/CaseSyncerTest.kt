@@ -4,6 +4,7 @@ import com.kukakang.siagarujuk.data.remote.OfflineRemoteConsultationService
 import com.kukakang.siagarujuk.data.remote.RemoteConsultationService
 import com.kukakang.siagarujuk.data.remote.RemoteResult
 import com.kukakang.siagarujuk.data.repository.InMemoryConsultationRepository
+import com.kukakang.siagarujuk.domain.channel.ChannelResult
 import com.kukakang.siagarujuk.domain.model.Attachment
 import com.kukakang.siagarujuk.domain.model.AttachmentType
 import com.kukakang.siagarujuk.domain.model.CaseStatus
@@ -178,6 +179,41 @@ class CaseSyncerTest {
         remote.onSend = { error("rusak") }
         assertFalse(CaseSyncer(repo, remote, notifier).syncAll())
         assertEquals(CaseStatus.ANTRE to SyncState.GAGAL, stateOf("1"))
+    }
+
+    @Test
+    fun kirimSekarang_dataKasusDulu_laluRekaman_tidakTerkirimGanda() = runTest {
+        addCase("1")
+        addPhoto("foto", "1")
+        val remote = RecordingRemote()
+        val syncer = CaseSyncer(repo, remote, notifier)
+        assertEquals(ChannelResult.Success, syncer.sendAttachmentNow("1", AttachmentType.FOTO))
+        assertEquals(ChannelResult.Success, syncer.sendAttachmentNow("1", AttachmentType.FOTO))
+        assertTrue(syncer.syncAll())
+        assertEquals(listOf("1", "foto"), remote.sent)
+    }
+
+    @Test
+    fun kirimSekarang_offline_gagalDanRekamanTetapAntre() = runTest {
+        addCase("1")
+        addPhoto("foto", "1")
+        val offline = CaseSyncer(repo, OfflineRemoteConsultationService(), notifier)
+        assertTrue(offline.sendAttachmentNow("1", AttachmentType.FOTO) is ChannelResult.Failure)
+        assertEquals(SyncState.MENUNGGU, photoState("1"))
+        assertTrue(CaseSyncer(repo, RecordingRemote(), notifier).syncAll())
+        assertEquals(SyncState.BERHASIL, photoState("1"))
+    }
+
+    @Test
+    fun kirimSekarang_terlaluLama_gagalDanStatusDikembalikan() = runTest {
+        addCase("1")
+        addPhoto("foto", "1")
+        val remote = RecordingRemote()
+        remote.onSend = { if (it == "foto") CompletableDeferred<Unit>().await() }
+        val result = CaseSyncer(repo, remote, notifier).sendAttachmentNow("1", AttachmentType.FOTO)
+        assertTrue(result is ChannelResult.Failure)
+        assertEquals(CaseStatus.TERKIRIM to SyncState.BERHASIL, stateOf("1"))
+        assertEquals(SyncState.MENUNGGU, photoState("1"))
     }
 
     @Test

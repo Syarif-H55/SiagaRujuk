@@ -2,16 +2,20 @@ package com.kukakang.siagarujuk.worker
 
 import com.kukakang.siagarujuk.data.remote.RemoteConsultationService
 import com.kukakang.siagarujuk.data.remote.RemoteResult
+import com.kukakang.siagarujuk.domain.channel.ChannelResult
 import com.kukakang.siagarujuk.domain.model.Attachment
+import com.kukakang.siagarujuk.domain.model.AttachmentType
 import com.kukakang.siagarujuk.domain.model.CaseStatus
 import com.kukakang.siagarujuk.domain.model.ConsultationCase
 import com.kukakang.siagarujuk.domain.model.SyncState
 import com.kukakang.siagarujuk.domain.repository.ConsultationRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Pemberitahuan hasil kirim. Diimplementasikan `NotificationHelper`. */
 interface SyncNotifier {
@@ -38,6 +42,27 @@ class CaseSyncer(
         val attachmentsOk = sendEach(repository::getUnsentAttachments, { it.id }, ::sendAttachment)
         casesOk && attachmentsOk
     }
+
+    /**
+     * Mengirim rekaman terbaru berjenis [type] SEKARANG untuk rantai kontak; data kasus tetap
+     * didahulukan. Bila gagal, rekaman tetap di antrean dan dikirim [syncAll] kemudian.
+     */
+    suspend fun sendAttachmentNow(caseId: String, type: AttachmentType): ChannelResult =
+        withTimeoutOrNull(SEND_NOW_TIMEOUT_MS) {
+            mutex.withLock {
+                val case = repository.getCase(caseId)
+                val attachment = repository.observeAttachments(caseId).first().lastOrNull { it.type == type }
+                when {
+                    case == null || attachment == null -> ChannelResult.Failure("Belum ada rekaman")
+                    // Bisa saja sudah lebih dulu dikirim SyncWorker.
+                    attachment.uploadState == SyncState.BERHASIL -> ChannelResult.Success
+                    case.status == CaseStatus.ANTRE && !sendCase(case) ->
+                        ChannelResult.Failure("Data kasus belum terkirim; rekaman menunggu di antrean")
+                    sendAttachment(attachment) -> ChannelResult.Success
+                    else -> ChannelResult.Failure("Gagal terkirim; rekaman menunggu di antrean")
+                }
+            }
+        } ?: ChannelResult.Failure("Pengiriman terlalu lama; rekaman menunggu di antrean")
 
     /** Antrean dibaca ulang tiap langkah agar kasus baru yang lebih gawat langsung didahulukan. */
     private suspend fun <T> sendEach(
@@ -93,5 +118,9 @@ class CaseSyncer(
         throw e
     } catch (e: Exception) {
         false
+    }
+
+    private companion object {
+        const val SEND_NOW_TIMEOUT_MS = 15_000L
     }
 }
