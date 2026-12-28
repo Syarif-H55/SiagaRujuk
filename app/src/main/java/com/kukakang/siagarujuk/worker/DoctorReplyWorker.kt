@@ -11,6 +11,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
+import androidx.work.await
 import androidx.work.workDataOf
 import com.kukakang.siagarujuk.data.remote.RemoteConsultationService
 import com.kukakang.siagarujuk.data.remote.ReplyResult
@@ -28,9 +29,13 @@ class DoctorReplyFetcher(
     private val repository: ConsultationRepository,
     private val remote: RemoteConsultationService,
     private val notifier: SyncNotifier,
+    /** Selama dokter sungguhan (peran Dokter) aktif, balasan simulasi tidak boleh mendahului. */
+    private val isPaused: suspend () -> Boolean = { false },
 ) {
     /** @return false bila perlu dicoba lagi. */
     suspend fun fetch(caseId: String): Boolean {
+        // Dijadwalkan lagi saat peran kembali ke Petugas.
+        if (isPaused()) return true
         val case = repository.getCase(caseId)?.takeIf { it.isAwaitingReply } ?: return true
         return when (val result = remote.requestReply(case, repository.getAssessmentFields(caseId))) {
             is ReplyResult.Failure -> false
@@ -72,8 +77,18 @@ class DoctorReplyWorker(
                 .setBackoffCriteria(BackoffPolicy.LINEAR, SyncWorker.BACKOFF_SECONDS, TimeUnit.SECONDS)
                 .addTag(TAG)
                 .build()
-            WorkManager.getInstance(context).enqueueUniqueWork("$TAG-$caseId", policy, request)
+            WorkManager.getInstance(context).enqueueUniqueWork(uniqueName(caseId), policy, request)
         }
+
+        suspend fun cancel(context: Context, caseId: String) {
+            WorkManager.getInstance(context).cancelUniqueWork(uniqueName(caseId)).await()
+        }
+
+        suspend fun cancelAll(context: Context) {
+            WorkManager.getInstance(context).cancelAllWorkByTag(TAG).await()
+        }
+
+        private fun uniqueName(caseId: String) = "$TAG-$caseId"
     }
 }
 

@@ -44,6 +44,8 @@ data class ContactChainUiState(
     val network: NetworkCondition? = null,
     val attempts: Map<ChannelType, ContactAttempt> = emptyMap(),
     val attachments: List<Attachment> = emptyList(),
+    /** Isian klinis untuk ringkasan catatan teks. */
+    val findings: List<Pair<String, String>> = emptyList(),
     /** Tahap yang sedang dikirim. */
     val running: ChannelType? = null,
     val error: String? = null,
@@ -93,7 +95,10 @@ class ContactChainViewModel(
     private val loadJob: Job = viewModelScope.launch {
         val case = repository.getCase(caseId)
         val attempts = repository.getContactAttempts(caseId).associateBy { it.channel }
-        _uiState.update { it.copy(case = case, attempts = attempts, isLoading = false) }
+        val findings = case
+            ?.let { CaseFormFields.describe(it.category, repository.getAssessmentFields(caseId)) }
+            .orEmpty()
+        _uiState.update { it.copy(case = case, attempts = attempts, findings = findings, isLoading = false) }
     }
 
     init {

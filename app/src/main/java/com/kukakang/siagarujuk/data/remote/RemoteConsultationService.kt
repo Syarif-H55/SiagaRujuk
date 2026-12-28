@@ -25,6 +25,9 @@ interface RemoteConsultationService {
     suspend fun sendCase(case: ConsultationCase, fields: Map<String, String?>): RemoteResult
     suspend fun uploadAttachment(attachment: Attachment): RemoteResult
 
+    /** Mengirim balasan yang ditulis dokter. */
+    suspend fun sendReply(caseId: String, reply: DoctorReply): RemoteResult
+
     /** Lama dokter (simulasi) menjawab; pemanggil menjadwalkan [requestReply] setelah jeda ini. */
     suspend fun replyDelayMs(): Long
 

@@ -23,7 +23,8 @@ import com.kukakang.siagarujuk.ui.screens.CaseFormScreen
 import com.kukakang.siagarujuk.ui.screens.CategorySelectScreen
 import com.kukakang.siagarujuk.ui.screens.ContactChainScreen
 import com.kukakang.siagarujuk.ui.screens.HomeScreen
-import com.kukakang.siagarujuk.ui.screens.NotYetAvailableScreen
+import com.kukakang.siagarujuk.ui.screens.DoctorCaseScreen
+import com.kukakang.siagarujuk.ui.screens.DoctorInboxScreen
 import com.kukakang.siagarujuk.ui.screens.RoleSelectScreen
 import com.kukakang.siagarujuk.ui.screens.SettingsScreen
 import com.kukakang.siagarujuk.util.PermissionHandler
@@ -34,6 +35,8 @@ import com.kukakang.siagarujuk.viewmodel.CaseListEvent
 import com.kukakang.siagarujuk.viewmodel.CaseListViewModel
 import com.kukakang.siagarujuk.viewmodel.ContactChainEvent
 import com.kukakang.siagarujuk.viewmodel.ContactChainViewModel
+import com.kukakang.siagarujuk.viewmodel.DoctorCaseViewModel
+import com.kukakang.siagarujuk.viewmodel.DoctorInboxViewModel
 import com.kukakang.siagarujuk.viewmodel.RoleSelectEvent
 import com.kukakang.siagarujuk.viewmodel.RoleSelectViewModel
 import com.kukakang.siagarujuk.viewmodel.SettingsViewModel
@@ -46,19 +49,19 @@ import kotlinx.coroutines.flow.map
 @Composable
 fun AppNavHost(
     container: AppContainer,
-    /** Kasus dari notifikasi; dibuka di atas beranda. */
-    caseToOpen: String? = null,
-    onCaseOpened: () -> Unit = {},
+    /** Dari notifikasi; dibuka di atas beranda atau kotak masuk peran terkait. */
+    target: NotificationTarget? = null,
+    onTargetOpened: (NotificationTarget) -> Unit = {},
     navController: NavHostController = rememberNavController(),
 ) {
     NavHost(navController = navController, startDestination = Routes.ROLE) {
 
         composable(Routes.ROLE) {
-            val vm: RoleSelectViewModel = viewModel(factory = RoleSelectViewModel.factory(container.userPrefs::setRole))
+            val vm: RoleSelectViewModel = viewModel(factory = RoleSelectViewModel.factory { container.changeRole(it) })
             RoleSelectScreen(
                 onRoleChosen = { role ->
                     vm.onEvent(RoleSelectEvent.RoleChosen(role))
-                    navController.navigate(if (role == UserRole.PETUGAS) Routes.HOME else Routes.DOCTOR_INBOX)
+                    navController.navigate(startRouteOf(role))
                 },
             )
         }
@@ -221,20 +224,51 @@ fun AppNavHost(
         }
 
         composable(Routes.DOCTOR_INBOX) {
-            NotYetAvailableScreen(
-                title = "Kotak masuk",
-                message = "Kotak masuk dokter belum tersedia (milestone M6).",
+            val vm: DoctorInboxViewModel = viewModel(
+                factory = DoctorInboxViewModel.factory(container.consultationRepository, container.networkCondition),
+            )
+            val state by vm.uiState.collectAsStateWithLifecycle()
+            DoctorInboxScreen(
+                state = state,
+                onOpenCase = { navController.navigate(Routes.doctorCase(it)) { launchSingleTop = true } },
+                onOpenSettings = { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } },
                 onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(
+            route = Routes.DOCTOR_CASE,
+            arguments = listOf(navArgument(Routes.ARG_CASE_ID) { type = NavType.StringType }),
+        ) { entry ->
+            val vm: DoctorCaseViewModel = viewModel(
+                factory = DoctorCaseViewModel.factory(
+                    caseId = entry.arguments?.getString(Routes.ARG_CASE_ID).orEmpty(),
+                    repository = container.consultationRepository,
+                    sendReply = container.replySender::send,
+                ),
+            )
+            val state by vm.uiState.collectAsStateWithLifecycle()
+            DoctorCaseScreen(
+                state = state,
+                onEvent = vm::onEvent,
+                onBack = { navController.popBackStack(Routes.DOCTOR_CASE, inclusive = true) },
             )
         }
     }
 
-    // Setelah NavHost agar grafnya sudah siap. Tombol kembali dari detail menuju beranda.
-    LaunchedEffect(caseToOpen) {
-        if (caseToOpen != null) {
-            navController.navigate(Routes.HOME) { popUpTo(Routes.ROLE) }
-            navController.navigate(Routes.caseDetail(caseToOpen))
-            onCaseOpened()
+    // Setelah NavHost agar grafnya sudah siap. Tombol kembali menuju layar awal peran.
+    LaunchedEffect(target) {
+        if (target != null) {
+            navController.navigate(startRouteOf(target.role)) { popUpTo(Routes.ROLE) }
+            target.caseId?.let {
+                navController.navigate(if (target.role == UserRole.DOKTER) Routes.doctorCase(it) else Routes.caseDetail(it))
+            }
+            onTargetOpened(target)
         }
     }
+}
+
+private fun startRouteOf(role: UserRole) = when (role) {
+    UserRole.PETUGAS -> Routes.HOME
+    UserRole.DOKTER -> Routes.DOCTOR_INBOX
 }

@@ -10,6 +10,7 @@ import com.kukakang.siagarujuk.domain.model.Attachment
 import com.kukakang.siagarujuk.domain.model.AttachmentType
 import com.kukakang.siagarujuk.domain.model.CaseStatus
 import com.kukakang.siagarujuk.domain.model.ConsultationCase
+import com.kukakang.siagarujuk.domain.model.DoctorReply
 import com.kukakang.siagarujuk.domain.model.EmergencyCategory
 import com.kukakang.siagarujuk.domain.model.SyncState
 import com.kukakang.siagarujuk.domain.model.TriageLevel
@@ -33,6 +34,7 @@ class CaseSyncerTest {
     private val notifier = object : SyncNotifier {
         override fun caseSent(case: ConsultationCase) { log += "notif-terkirim ${case.id}" }
         override fun caseFailed(case: ConsultationCase) { log += "notif-gagal ${case.id}" }
+        override fun caseArrived(case: ConsultationCase) { log += "notif-masuk ${case.id}" }
         override fun samplesChanged(samples: List<ConsultationCase>) {
             log += "ringkasan ${samples.count { it.status == CaseStatus.TERKIRIM }}/${samples.size}"
         }
@@ -50,6 +52,8 @@ class CaseSyncerTest {
         }
 
         override suspend fun uploadAttachment(attachment: Attachment) = record(attachment.id)
+
+        override suspend fun sendReply(caseId: String, reply: DoctorReply) = RemoteResult.Success
 
         override suspend fun replyDelayMs() = 0L
 
@@ -246,5 +250,12 @@ class CaseSyncerTest {
     @Test
     fun antreanKosong_berhasil() = runTest {
         assertTrue(CaseSyncer(repo, OfflineRemoteConsultationService(), notifier).syncAll())
+    }
+
+    @Test
+    fun peranDokter_mendapatKasusMasuk_bukanStatusKirim() = runTest {
+        addCase("1")
+        CaseSyncer(repo, RecordingRemote(), notifier, isDoctorActive = { true }).syncAll()
+        assertEquals(listOf("notif-masuk 1"), log)
     }
 }

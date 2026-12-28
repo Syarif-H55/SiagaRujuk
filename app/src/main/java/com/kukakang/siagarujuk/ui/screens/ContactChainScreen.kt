@@ -33,8 +33,8 @@ import com.kukakang.siagarujuk.ui.components.NetworkIndicator
 import com.kukakang.siagarujuk.ui.components.PrimaryButton
 import com.kukakang.siagarujuk.ui.components.SiagaTopBar
 import com.kukakang.siagarujuk.ui.components.label
-import com.kukakang.siagarujuk.ui.components.style
 import com.kukakang.siagarujuk.ui.theme.SiagaRujukTheme
+import com.kukakang.siagarujuk.util.toSummaryText
 import com.kukakang.siagarujuk.viewmodel.ContactChainEvent
 import com.kukakang.siagarujuk.viewmodel.ContactChainUiState
 import com.kukakang.siagarujuk.viewmodel.requiredAttachment
@@ -121,16 +121,13 @@ private fun ChannelStage(stage: ChannelType, state: ContactChainUiState, case: C
         else -> "○" to "Belum dimulai"
     }
     val detail = attempt?.reason
-        ?: if (stage == ChannelType.TEXT && isCurrent) "Ringkasan yang dikirim: ${case.noteText()}" else null
+        ?: if (stage == ChannelType.TEXT && isCurrent) {
+            "Ringkasan yang dikirim:\n${case.toSummaryText(state.findings)}"
+        } else {
+            null
+        }
     StageCard("stage_${stage.name}", glyph, stage.label(), status, detail, highlighted = isCurrent)
 }
-
-private fun ConsultationCase.noteText() = listOf(
-    alias,
-    category.label(),
-    "Triase ${triageLevel.style().label}",
-    complaint.ifBlank { "keluhan belum diisi" },
-).joinToString(" · ")
 
 @Composable
 private fun StageCard(

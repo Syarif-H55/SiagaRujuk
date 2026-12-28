@@ -58,6 +58,13 @@ class DoctorReplyFetcherTest {
     }
 
     @Test
+    fun peranDokterAktif_simulasiDijeda() = runTest {
+        assertTrue(DoctorReplyFetcher(repo, FakeRemoteConsultationService(), notifier, isPaused = { true }).fetch("1"))
+        assertEquals(CaseStatus.TERKIRIM, repo.getCase("1")?.status)
+        assertTrue(log.isEmpty())
+    }
+
+    @Test
     fun offline_dicobaLagi_statusTetap() = runTest {
         assertFalse(fetcher(OfflineRemoteConsultationService()).fetch("1"))
         assertEquals(CaseStatus.TERKIRIM, repo.getCase("1")?.status)

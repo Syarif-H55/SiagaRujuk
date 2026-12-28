@@ -24,6 +24,7 @@ import com.kukakang.siagarujuk.domain.channel.VoiceNoteChannel
 import com.kukakang.siagarujuk.domain.model.AttachmentType
 import com.kukakang.siagarujuk.domain.model.NetworkCondition
 import com.kukakang.siagarujuk.domain.model.NetworkStatus
+import com.kukakang.siagarujuk.domain.model.UserRole
 import com.kukakang.siagarujuk.domain.model.worstNetwork
 import com.kukakang.siagarujuk.domain.repository.AttachmentStorage
 import com.kukakang.siagarujuk.domain.repository.ConsultationRepository
@@ -33,6 +34,7 @@ import com.kukakang.siagarujuk.util.NetworkMonitor
 import com.kukakang.siagarujuk.viewmodel.SettingsActions
 import com.kukakang.siagarujuk.worker.CaseSyncer
 import com.kukakang.siagarujuk.worker.DoctorReplyFetcher
+import com.kukakang.siagarujuk.worker.DoctorReplySender
 import com.kukakang.siagarujuk.worker.DoctorReplyWorker
 import com.kukakang.siagarujuk.worker.DoctorReplyWorkerFactory
 import com.kukakang.siagarujuk.worker.SyncWorker
@@ -72,14 +74,26 @@ class AppContainer(private val context: Context) {
 
     private val notifications = NotificationHelper(context)
 
+    private suspend fun isDoctorActive() = userPrefs.prefs.first().role == UserRole.DOKTER
+
     val caseSyncer: CaseSyncer = CaseSyncer(
         repository = consultationRepository,
         remote = remote,
         notifier = notifications,
         onCaseSent = { scheduleReply(it, ExistingWorkPolicy.KEEP) },
+        isDoctorActive = ::isDoctorActive,
     )
 
-    val replyFetcher: DoctorReplyFetcher = DoctorReplyFetcher(consultationRepository, remote, notifications)
+    val replyFetcher: DoctorReplyFetcher =
+        DoctorReplyFetcher(consultationRepository, remote, notifications, isPaused = ::isDoctorActive)
+
+    val replySender: DoctorReplySender = DoctorReplySender(
+        repository = consultationRepository,
+        remote = remote,
+        notifier = notifications,
+        isOffline = { networkCondition.first().status == NetworkStatus.OFFLINE },
+        cancelSimulatedReply = { DoctorReplyWorker.cancel(context, it) },
+    )
 
     val attachmentStorage: AttachmentStorage = AppAttachmentStorage(context)
 
@@ -100,9 +114,8 @@ class AppContainer(private val context: Context) {
         storage = attachmentStorage,
         requestSync = ::requestSync,
         cancelWork = {
-            val workManager = WorkManager.getInstance(context)
-            workManager.cancelUniqueWork(SyncWorker.UNIQUE_NAME).await()
-            workManager.cancelAllWorkByTag(DoctorReplyWorker.TAG).await()
+            WorkManager.getInstance(context).cancelUniqueWork(SyncWorker.UNIQUE_NAME).await()
+            DoctorReplyWorker.cancelAll(context)
         },
         whileSyncIdle = caseSyncer::whileIdle,
         clearNotifications = notifications::clearAll,
@@ -115,6 +128,23 @@ class AppContainer(private val context: Context) {
         loadSamples = testData::loadSamples,
         deleteAll = testData::deleteAll,
     )
+
+    /**
+     * Ganti peran aktif. Balasan simulasi dijeda selama peran Dokter dan dijadwalkan lagi saat
+     * kembali ke Petugas. [announceWaiting] = ringkas kasus yang sudah menunggu dalam satu notifikasi.
+     */
+    suspend fun changeRole(role: UserRole, announceWaiting: Boolean = true) {
+        val changed = userPrefs.prefs.first().role != role
+        userPrefs.setRole(role)
+        if (role == UserRole.DOKTER) {
+            DoctorReplyWorker.cancelAll(context)
+            val waiting = consultationRepository.observeCases().first().count { it.isAwaitingReply }
+            if (changed && announceWaiting && waiting > 0) notifications.casesWaiting(waiting)
+        } else {
+            notifications.clearCasesWaiting()
+            scheduleReplies(ExistingWorkPolicy.KEEP)
+        }
+    }
 
     /** Antrean dan balasan langsung dicoba lagi, tanpa menunggu jeda ulang dari mode sebelumnya. */
     private suspend fun changeNetworkMode(mode: NetworkMode) {
@@ -130,8 +160,9 @@ class AppContainer(private val context: Context) {
             .filter { it.isAwaitingReply }
             .forEach { scheduleReply(it.id, policy) }
 
-    private suspend fun scheduleReply(caseId: String, policy: ExistingWorkPolicy) =
-        DoctorReplyWorker.schedule(context, caseId, remote.replyDelayMs(), policy)
+    private suspend fun scheduleReply(caseId: String, policy: ExistingWorkPolicy) {
+        if (!isDoctorActive()) DoctorReplyWorker.schedule(context, caseId, remote.replyDelayMs(), policy)
+    }
 
     /** Tersambung hanya bila mode simulasi Normal DAN jaringan perangkat Online. // SIMULASI */
     private suspend fun connectVideoCall(): ChannelResult {

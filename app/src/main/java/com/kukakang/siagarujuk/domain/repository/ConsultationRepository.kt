@@ -28,6 +28,9 @@ interface ConsultationRepository {
 
     suspend fun updateStatus(id: String, status: CaseStatus, sync: SyncState)
 
+    /** Dokter membuka kasus: TERKIRIM menjadi DIBACA; status lain tidak diubah. */
+    suspend fun markRead(id: String)
+
     /** Kasus ANTRE, urut kirim: paling gawat dulu, lalu yang paling lama menunggu. */
     suspend fun getUnsentCases(): List<ConsultationCase>
 

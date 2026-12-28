@@ -2,6 +2,7 @@ package com.kukakang.siagarujuk.data.remote
 
 import com.kukakang.siagarujuk.domain.model.Attachment
 import com.kukakang.siagarujuk.domain.model.ConsultationCase
+import com.kukakang.siagarujuk.domain.model.DoctorReply
 import com.kukakang.siagarujuk.domain.model.NetworkStatus
 
 /** Mode jaringan SIMULASI untuk demo (UI_AND_SEED.md), dipilih di layar Pengaturan. */
@@ -43,6 +44,9 @@ class ModeAwareRemoteConsultationService(
 
     override suspend fun uploadAttachment(attachment: Attachment): RemoteResult =
         serviceFor(currentMode()).uploadAttachment(attachment)
+
+    override suspend fun sendReply(caseId: String, reply: DoctorReply): RemoteResult =
+        serviceFor(currentMode()).sendReply(caseId, reply)
 
     override suspend fun replyDelayMs(): Long = serviceFor(currentMode()).replyDelayMs()
 

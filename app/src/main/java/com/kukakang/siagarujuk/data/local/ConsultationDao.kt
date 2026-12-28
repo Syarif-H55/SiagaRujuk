@@ -28,6 +28,9 @@ interface ConsultationDao {
     @Query("UPDATE consultation SET status = :status, syncState = :sync WHERE id = :id")
     suspend fun updateStatus(id: String, status: String, sync: String)
 
+    @Query("UPDATE consultation SET status = 'DIBACA' WHERE id = :id AND status = 'TERKIRIM'")
+    suspend fun markRead(id: String)
+
     @Query("DELETE FROM consultation WHERE id = :id")
     suspend fun deleteCase(id: String)
 

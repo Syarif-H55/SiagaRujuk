@@ -34,6 +34,8 @@ internal class RoomConsultationRepository(
     override suspend fun updateStatus(id: String, status: CaseStatus, sync: SyncState) =
         dao.updateStatus(id, status.name, sync.name)
 
+    override suspend fun markRead(id: String) = dao.markRead(id)
+
     override suspend fun getUnsentCases(): List<ConsultationCase> =
         dao.getQueuedCases().map { it.toDomain() }.sortedWith(SEND_ORDER)
 

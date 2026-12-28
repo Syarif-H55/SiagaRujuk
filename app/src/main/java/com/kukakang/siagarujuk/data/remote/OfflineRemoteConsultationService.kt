@@ -2,6 +2,7 @@ package com.kukakang.siagarujuk.data.remote
 
 import com.kukakang.siagarujuk.domain.model.Attachment
 import com.kukakang.siagarujuk.domain.model.ConsultationCase
+import com.kukakang.siagarujuk.domain.model.DoctorReply
 
 /**
  * Layanan rujukan saat Offline: selalu gagal, sehingga kasus tetap tersimpan di antrean lokal
@@ -14,6 +15,9 @@ class OfflineRemoteConsultationService : RemoteConsultationService {
 
     override suspend fun uploadAttachment(attachment: Attachment): RemoteResult =
         RemoteResult.Failure("Offline: lampiran diantrekan, akan dicoba lagi")
+
+    override suspend fun sendReply(caseId: String, reply: DoctorReply): RemoteResult =
+        RemoteResult.Failure("Offline: balasan belum terkirim")
 
     override suspend fun replyDelayMs(): Long = 0
 

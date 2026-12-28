@@ -3,7 +3,7 @@ package com.kukakang.siagarujuk.ui.navigation
 import com.kukakang.siagarujuk.domain.model.AttachmentType
 import com.kukakang.siagarujuk.domain.model.EmergencyCategory
 
-/** Seluruh route aplikasi (lihat CLAUDE.md). Kasus sisi dokter baru didaftarkan di NavHost pada bagian M6 berikutnya. */
+/** Seluruh route aplikasi (lihat CLAUDE.md). */
 object Routes {
     const val ARG_CATEGORY = "category"
     const val ARG_CASE_ID = "caseId"

@@ -58,6 +58,13 @@ class InMemoryConsultationRepository(
         }
     }
 
+    override suspend fun markRead(id: String) {
+        cases.update { map ->
+            val current = map[id]?.takeIf { it.status == CaseStatus.TERKIRIM } ?: return@update map
+            map + (id to current.copy(status = CaseStatus.DIBACA))
+        }
+    }
+
     override suspend fun getUnsentCases(): List<ConsultationCase> =
         cases.value.values
             .filter { it.status == CaseStatus.ANTRE }

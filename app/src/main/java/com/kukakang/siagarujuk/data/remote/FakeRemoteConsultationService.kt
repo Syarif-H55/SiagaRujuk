@@ -2,6 +2,7 @@ package com.kukakang.siagarujuk.data.remote
 
 import com.kukakang.siagarujuk.domain.model.Attachment
 import com.kukakang.siagarujuk.domain.model.ConsultationCase
+import com.kukakang.siagarujuk.domain.model.DoctorReply
 import java.io.File
 import kotlinx.coroutines.delay
 import kotlin.random.Random
@@ -43,6 +44,9 @@ class FakeRemoteConsultationService(
             },
             "Unggah lampiran gagal (sinyal lemah)",
         )
+
+    override suspend fun sendReply(caseId: String, reply: DoctorReply): RemoteResult =
+        simulate(config.failureProbability, "Pengiriman balasan gagal (sinyal lemah)")
 
     override suspend fun replyDelayMs(): Long = randomBetween(config.minReplyDelayMs, config.maxReplyDelayMs)
 

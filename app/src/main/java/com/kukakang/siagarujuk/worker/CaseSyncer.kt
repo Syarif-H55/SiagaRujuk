@@ -25,6 +25,9 @@ interface SyncNotifier {
 
     fun caseReplied(case: ConsultationCase) = Unit
 
+    /** Untuk dokter: kasus baru masuk. */
+    fun caseArrived(case: ConsultationCase) = Unit
+
     /** Ringkasan untuk semua kasus "Muat data contoh", pengganti notifikasi satu per satu. */
     fun samplesChanged(samples: List<ConsultationCase>) = Unit
 }
@@ -39,6 +42,8 @@ class CaseSyncer(
     private val notifier: SyncNotifier,
     /** Kasus sudah sampai: mulai menunggu balasan dokter. */
     private val onCaseSent: suspend (caseId: String) -> Unit = {},
+    /** Peran aktif menentukan sudut pandang notifikasi: "terkirim" atau "kasus baru masuk". */
+    private val isDoctorActive: suspend () -> Boolean = { false },
 ) {
     /** Pekerjaan lama yang sedang dibatalkan harus selesai merapikan status sebelum yang baru mulai. */
     private val mutex = Mutex()
@@ -98,7 +103,8 @@ class CaseSyncer(
         if (sent) {
             repository.updateStatus(case.id, CaseStatus.TERKIRIM, SyncState.BERHASIL)
             onCaseSent(case.id)
-            notifier.notifyAbout(case, repository) { caseSent(it) }
+            val doctorActive = isDoctorActive()
+            notifier.notifyAbout(case, repository) { if (doctorActive) caseArrived(it) else caseSent(it) }
         } else {
             repository.updateStatus(case.id, CaseStatus.ANTRE, SyncState.GAGAL)
             // Cukup sekali per kasus, bukan pada setiap percobaan ulang.

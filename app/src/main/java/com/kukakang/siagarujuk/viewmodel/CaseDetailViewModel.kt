@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.kukakang.siagarujuk.domain.model.Attachment
 import com.kukakang.siagarujuk.domain.model.ConsultationCase
 import com.kukakang.siagarujuk.domain.model.ContactAttemptStatus
 import com.kukakang.siagarujuk.domain.model.DoctorReply
@@ -21,6 +22,7 @@ data class CaseDetailUiState(
     val case: ConsultationCase? = null,
     /** Isian yang terisi, siap tampil (label ke nilai). */
     val findings: List<Pair<String, String>> = emptyList(),
+    val attachments: List<Attachment> = emptyList(),
     val replies: List<DoctorReply> = emptyList(),
     /** Rantai kontak sudah berhasil lewat salah satu tahap. */
     val contactFinished: Boolean = false,
@@ -41,7 +43,8 @@ class CaseDetailViewModel(
                 repository.observeCases(),
                 repository.observeDoctorReplies(caseId),
                 repository.observeContactAttempts(caseId),
-            ) { cases, replies, attempts ->
+                repository.observeAttachments(caseId),
+            ) { cases, replies, attempts, attachments ->
                 val case = cases.firstOrNull { it.id == caseId }
                 CaseDetailUiState(
                     isLoading = false,
@@ -49,6 +52,7 @@ class CaseDetailViewModel(
                     findings = case?.let {
                         CaseFormFields.describe(it.category, repository.getAssessmentFields(caseId))
                     }.orEmpty(),
+                    attachments = attachments,
                     replies = replies,
                     contactFinished = attempts.any { it.status == ContactAttemptStatus.BERHASIL },
                 )

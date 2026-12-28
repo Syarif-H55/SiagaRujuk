@@ -90,6 +90,16 @@ class RoomConsultationRepositoryTest {
     }
 
     @Test
+    fun markRead_hanyaMengubahKasusTerkirim() = runBlocking {
+        CaseStatus.entries.forEach { repo.upsertCase(case(it.name).copy(status = it)) }
+        CaseStatus.entries.forEach { repo.markRead(it.name) }
+        CaseStatus.entries.forEach {
+            val expected = if (it == CaseStatus.TERKIRIM) CaseStatus.DIBACA else it
+            assertEquals(expected, repo.getCase(it.name)?.status)
+        }
+    }
+
+    @Test
     fun attachmentPath_diturunkanDariFotoPertama() = runBlocking {
         // Nilai yang ditulis langsung diabaikan (tidak ada kolomnya).
         repo.upsertCase(case("1").copy(attachmentPath = "/palsu"))
