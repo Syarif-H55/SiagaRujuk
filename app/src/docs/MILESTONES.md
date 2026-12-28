@@ -25,9 +25,14 @@ Tips hemat kuota: mulai dengan plan mode, jangan membaca seluruh repo, sebutkan 
 - `AppNavHost` + `Routes`, `RoleSelectScreen`, `HomeScreen`, `CategorySelectScreen`, `CaseFormScreen` + `CaseFormViewModel`.
 - Kartu triase hidup di formulir, simpan ke Room dengan status antre.
 - **Selesai bila:** bisa membuat kasus tiap kategori dan melihatnya di beranda. `CaseFormScreenTest` hijau. Centang: Compose, Navigation, MVVM, StateFlow.
+- **Catatan keputusan M3:**
+  - `CaseFormScreenTest` tetap di `androidTest` dan butuh emulator dengan layar menyala dan tidak terkunci (bila layar mati, semua test gagal dengan "No compose hierarchies found").
+  - **Keterbatasan lencana "Data belum lengkap":** hanya mendeteksi isian wajib yang nilainya kosong (angka, jam, pilihan tanpa nilai awal). Checkbox yang tidak dicentang dan "Kesadaran" (nilai awal Sadar) dianggap sudah terisi, sehingga "belum dinilai" tidak bisa dibedakan dari "tidak ada".
+  - Status jaringan di beranda (`UI_AND_SEED.md`) ditunda ke M4.
 
 ## M4 — Antrean kirim dan notifikasi
 - `SyncWorker` (kirim data kecil dulu, lampiran menyusul), kebijakan ulang, status kasus.
+- Status jaringan di beranda (ikon + teks: Online, Sinyal lemah, Offline), ditunda dari M3.
 - `NotificationHelper`, izin `POST_NOTIFICATIONS`, `PermissionHandler`.
 - **Selesai bila:** dengan `OfflineRemoteConsultationService` kasus tetap antre, dengan Fake tersinkron, notifikasi balasan muncul. Centang: WorkManager, Notification, permission.
 

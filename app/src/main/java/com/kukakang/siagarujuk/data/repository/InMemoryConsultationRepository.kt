@@ -1,5 +1,6 @@
 package com.kukakang.siagarujuk.data.repository
 
+import com.kukakang.siagarujuk.data.local.primaryAttachmentPath
 import com.kukakang.siagarujuk.domain.model.Attachment
 import com.kukakang.siagarujuk.domain.model.CaseStatus
 import com.kukakang.siagarujuk.domain.model.ConsultationCase
@@ -9,7 +10,7 @@ import com.kukakang.siagarujuk.domain.model.SyncState
 import com.kukakang.siagarujuk.domain.repository.ConsultationRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
@@ -21,19 +22,28 @@ class InMemoryConsultationRepository(
     seed: List<ConsultationCase> = emptyList(),
 ) : ConsultationRepository {
 
-    private val cases = MutableStateFlow(seed.associateBy { it.id })
+    // Disimpan TANPA attachmentPath (sama seperti Room); nilainya diturunkan saat dibaca.
+    private val cases = MutableStateFlow(seed.associate { it.id to it.copy(attachmentPath = null) })
     private val fields = MutableStateFlow<Map<String, Map<String, String?>>>(emptyMap())
     private val attachments = MutableStateFlow<Map<String, List<Attachment>>>(emptyMap())
     private val replies = MutableStateFlow<Map<String, List<DoctorReply>>>(emptyMap())
     private val attempts = MutableStateFlow<Map<String, List<ContactAttempt>>>(emptyMap())
 
-    override fun observeCases(): Flow<List<ConsultationCase>> =
-        cases.map { map -> map.values.sortedByDescending { it.createdAtEpochMs } }
+    private fun ConsultationCase.withDerivedAttachment(all: Map<String, List<Attachment>>) =
+        copy(attachmentPath = primaryAttachmentPath(all[id].orEmpty()))
 
-    override suspend fun getCase(id: String): ConsultationCase? = cases.value[id]
+    override fun observeCases(): Flow<List<ConsultationCase>> =
+        combine(cases, attachments) { caseMap, attachmentMap ->
+            caseMap.values
+                .map { it.withDerivedAttachment(attachmentMap) }
+                .sortedByDescending { it.createdAtEpochMs }
+        }
+
+    override suspend fun getCase(id: String): ConsultationCase? =
+        cases.value[id]?.withDerivedAttachment(attachments.value)
 
     override suspend fun upsertCase(case: ConsultationCase) =
-        cases.update { it + (case.id to case) }
+        cases.update { it + (case.id to case.copy(attachmentPath = null)) }
 
     override suspend fun updateStatus(id: String, status: CaseStatus, sync: SyncState) {
         cases.update { map ->
@@ -82,5 +92,6 @@ class InMemoryConsultationRepository(
         attempts.value[caseId].orEmpty()
 
     /** Snapshot semua kasus (untuk test/preview). */
-    fun snapshot(): Flow<Map<String, ConsultationCase>> = cases.asStateFlow()
+    fun snapshot(): Flow<Map<String, ConsultationCase>> =
+        observeCases().map { list -> list.associateBy { it.id } }
 }

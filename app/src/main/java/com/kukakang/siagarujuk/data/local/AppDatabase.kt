@@ -16,7 +16,9 @@ import androidx.room.TypeConverters
         DoctorReplyEntity::class,
         ContactAttemptEntity::class,
     ],
-    version = 1,
+    // v2 (M3): kolom consultation.attachmentPath dihapus (lampiran utama kini turunan dari
+    // tabel attachment). Belum ada data nyata, jadi migrasi destruktif dipakai di AppContainer.
+    version = 2,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)

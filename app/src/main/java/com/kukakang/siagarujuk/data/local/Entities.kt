@@ -1,9 +1,11 @@
 package com.kukakang.siagarujuk.data.local
 
+import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import androidx.room.Relation
 import com.kukakang.siagarujuk.domain.channel.ChannelType
 import com.kukakang.siagarujuk.domain.model.AttachmentType
 import com.kukakang.siagarujuk.domain.model.CaseStatus
@@ -13,7 +15,13 @@ import com.kukakang.siagarujuk.domain.model.EmergencyCategory
 import com.kukakang.siagarujuk.domain.model.SyncState
 import com.kukakang.siagarujuk.domain.model.TriageLevel
 
-/** Tabel utama kasus konsultasi. */
+/**
+ * Tabel utama kasus konsultasi.
+ *
+ * Sengaja TIDAK punya kolom attachmentPath: tabel `attachment` adalah satu-satunya sumber
+ * kebenaran lampiran. `ConsultationCase.attachmentPath` diturunkan di mapper (lihat
+ * [primaryAttachmentPath]) sehingga tidak mungkin ditulis langsung.
+ */
 @Entity(tableName = "consultation")
 data class ConsultationEntity(
     @PrimaryKey val id: String,
@@ -23,8 +31,14 @@ data class ConsultationEntity(
     val triageLevel: TriageLevel,
     val status: CaseStatus,
     val syncState: SyncState,
-    val attachmentPath: String?,
     val createdAtEpochMs: Long,
+)
+
+/** Kasus beserta seluruh lampirannya (relasi 1-n ke tabel `attachment`). */
+data class CaseWithAttachments(
+    @Embedded val consultation: ConsultationEntity,
+    @Relation(parentColumn = "id", entityColumn = "caseId")
+    val attachments: List<AttachmentEntity>,
 )
 
 /** Isian per-kategori disimpan sebagai pasangan kunci/nilai milik satu kasus. */

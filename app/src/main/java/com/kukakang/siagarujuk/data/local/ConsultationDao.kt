@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
@@ -14,11 +15,15 @@ interface ConsultationDao {
     @Upsert
     suspend fun upsertCase(case: ConsultationEntity)
 
+    // @Transaction: kasus + lampirannya dibaca dalam satu transaksi; Flow juga terpicu
+    // ulang saat tabel attachment berubah (lampiran utama ikut diperbarui).
+    @Transaction
     @Query("SELECT * FROM consultation ORDER BY createdAtEpochMs DESC")
-    fun observeCases(): Flow<List<ConsultationEntity>>
+    fun observeCasesWithAttachments(): Flow<List<CaseWithAttachments>>
 
+    @Transaction
     @Query("SELECT * FROM consultation WHERE id = :id")
-    suspend fun getCase(id: String): ConsultationEntity?
+    suspend fun getCaseWithAttachments(id: String): CaseWithAttachments?
 
     @Query("UPDATE consultation SET status = :status, syncState = :sync WHERE id = :id")
     suspend fun updateStatus(id: String, status: String, sync: String)

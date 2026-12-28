@@ -5,6 +5,9 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kukakang.siagarujuk.data.local.AppDatabase
 import com.kukakang.siagarujuk.data.repository.RoomConsultationRepository
+import com.kukakang.siagarujuk.domain.assessment.MaternalNeonatalAssessment
+import com.kukakang.siagarujuk.domain.assessment.assessmentFromFields
+import com.kukakang.siagarujuk.domain.assessment.toFieldMap
 import com.kukakang.siagarujuk.domain.channel.ChannelType
 import com.kukakang.siagarujuk.domain.model.Attachment
 import com.kukakang.siagarujuk.domain.model.AttachmentType
@@ -64,6 +67,29 @@ class RoomConsultationRepositoryTest {
         assertEquals("Pasien 1", repo.getCase("1")?.alias)
         repo.updateStatus("1", CaseStatus.TERKIRIM, SyncState.BERHASIL)
         assertEquals(CaseStatus.TERKIRIM, repo.getCase("1")?.status)
+    }
+
+    @Test
+    fun attachmentPath_diturunkanDariFotoPertama() = runBlocking {
+        // Nilai yang ditulis langsung diabaikan (tidak ada kolomnya).
+        repo.upsertCase(case("1").copy(attachmentPath = "/palsu"))
+        assertNull(repo.getCase("1")?.attachmentPath)
+
+        repo.addAttachment(Attachment("k", "1", AttachmentType.KLIP, "/klip", 1))
+        repo.addAttachment(Attachment("f2", "1", AttachmentType.FOTO, "/foto-baru", 30))
+        repo.addAttachment(Attachment("f1", "1", AttachmentType.FOTO, "/foto-lama", 20))
+
+        assertEquals("/foto-lama", repo.getCase("1")?.attachmentPath)
+        assertEquals("/foto-lama", repo.observeCases().first().single().attachmentPath)
+    }
+
+    @Test
+    fun assessmentFields_roundTripLewatCodec() = runBlocking {
+        val original = MaternalNeonatalAssessment(sbp = 165, tempC = 37.5, babyBreathing = null)
+        repo.upsertCase(case("1"))
+        repo.saveAssessmentFields("1", original.toFieldMap())
+        val back = assessmentFromFields(EmergencyCategory.IBU_BAYI, repo.getAssessmentFields("1"))
+        assertEquals(original.toFieldMap(), back.toFieldMap())
     }
 
     @Test

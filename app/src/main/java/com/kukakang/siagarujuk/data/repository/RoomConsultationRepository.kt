@@ -23,9 +23,10 @@ internal class RoomConsultationRepository(
 ) : ConsultationRepository {
 
     override fun observeCases(): Flow<List<ConsultationCase>> =
-        dao.observeCases().map { list -> list.map { it.toDomain() } }
+        dao.observeCasesWithAttachments().map { list -> list.map { it.toDomain() } }
 
-    override suspend fun getCase(id: String): ConsultationCase? = dao.getCase(id)?.toDomain()
+    override suspend fun getCase(id: String): ConsultationCase? =
+        dao.getCaseWithAttachments(id)?.toDomain()
 
     override suspend fun upsertCase(case: ConsultationCase) = dao.upsertCase(case.toEntity())
 

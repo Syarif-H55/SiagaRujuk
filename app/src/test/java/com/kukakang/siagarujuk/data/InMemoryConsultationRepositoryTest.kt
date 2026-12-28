@@ -94,6 +94,50 @@ class InMemoryConsultationRepositoryTest {
         assertEquals(AttachmentType.VOICE_NOTE, list.first().type)
     }
 
+    // --- attachmentPath = nilai turunan dari tabel attachment (foto pertama) ---
+
+    private fun attachment(id: String, type: AttachmentType, path: String, createdAt: Long) =
+        Attachment(id, "1", type, path, createdAt)
+
+    @Test
+    fun attachmentPath_tanpaFoto_null() = runTest {
+        val repo = InMemoryConsultationRepository()
+        repo.upsertCase(case("1", 100))
+        repo.addAttachment(attachment("k", AttachmentType.KLIP, "/klip", 1))
+        assertNull(repo.getCase("1")?.attachmentPath)
+    }
+
+    @Test
+    fun attachmentPath_fotoPertamaWalauBukanLampiranPertama() = runTest {
+        val repo = InMemoryConsultationRepository()
+        repo.upsertCase(case("1", 100))
+        repo.addAttachment(attachment("k", AttachmentType.KLIP, "/klip", 1))
+        repo.addAttachment(attachment("f2", AttachmentType.FOTO, "/foto-baru", 30))
+        repo.addAttachment(attachment("f1", AttachmentType.FOTO, "/foto-lama", 20))
+        assertEquals("/foto-lama", repo.getCase("1")?.attachmentPath)
+        assertEquals("/foto-lama", repo.observeCases().first().single().attachmentPath)
+    }
+
+    @Test
+    fun attachmentPath_yangDitulisLangsungDiabaikan() = runTest {
+        val repo = InMemoryConsultationRepository()
+        repo.upsertCase(case("1", 100).copy(attachmentPath = "/palsu"))
+        assertNull(repo.getCase("1")?.attachmentPath)
+
+        repo.addAttachment(attachment("f", AttachmentType.FOTO, "/foto", 5))
+        repo.upsertCase(case("1", 100).copy(attachmentPath = "/palsu"))
+        assertEquals("/foto", repo.getCase("1")?.attachmentPath)
+    }
+
+    @Test
+    fun attachmentPath_observeIkutBerubahSaatFotoDitambah() = runTest {
+        val repo = InMemoryConsultationRepository()
+        repo.upsertCase(case("1", 100))
+        assertNull(repo.observeCases().first().single().attachmentPath)
+        repo.addAttachment(attachment("f", AttachmentType.FOTO, "/foto", 5))
+        assertEquals("/foto", repo.observeCases().first().single().attachmentPath)
+    }
+
     @Test
     fun seed_tersediaSaatObserve() = runTest {
         val repo = InMemoryConsultationRepository(seed = listOf(case("s1", 50)))

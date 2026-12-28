@@ -1,0 +1,94 @@
+package com.kukakang.siagarujuk.ui.components
+
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.kukakang.siagarujuk.domain.model.CaseStatus
+import com.kukakang.siagarujuk.domain.model.EmergencyCategory
+import com.kukakang.siagarujuk.domain.model.SyncState
+
+fun EmergencyCategory.label(): String = when (this) {
+    EmergencyCategory.STROKE -> "Stroke"
+    EmergencyCategory.NYERI_DADA -> "Nyeri Dada"
+    EmergencyCategory.TRAUMA -> "Trauma"
+    EmergencyCategory.IBU_BAYI -> "Ibu & Bayi"
+}
+
+fun CaseStatus.label(): String = when (this) {
+    CaseStatus.DRAFT -> "Draf"
+    CaseStatus.ANTRE -> "Antre"
+    CaseStatus.TERKIRIM -> "Terkirim"
+    CaseStatus.DIBACA -> "Dibaca"
+    CaseStatus.DIBALAS -> "Dibalas"
+}
+
+fun SyncState.label(): String = when (this) {
+    SyncState.MENUNGGU -> "Menunggu dikirim"
+    SyncState.MENGIRIM -> "Mengirim…"
+    SyncState.BERHASIL -> "Berhasil terkirim"
+    SyncState.GAGAL -> "Gagal, akan dicoba lagi"
+}
+
+/** Banner tetap: data simulasi. */
+@Composable
+fun SimulationBanner(
+    modifier: Modifier = Modifier,
+    text: String = "Prototipe simulasi — data bukan pasien nyata",
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+    }
+}
+
+/** Tombol utama: tinggi minimal 56dp (UI_AND_SEED: tombol besar). */
+@Composable
+fun PrimaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp),
+    ) {
+        Text(text, style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+/** App bar standar; tombol kembali berupa teks agar tidak butuh pustaka ikon tambahan. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SiagaTopBar(title: String, onBack: (() -> Unit)? = null) {
+    TopAppBar(
+        title = { Text(title) },
+        navigationIcon = {
+            if (onBack != null) {
+                TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text("‹ Kembali")
+                }
+            }
+        },
+    )
+}

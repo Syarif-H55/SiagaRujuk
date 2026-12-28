@@ -1,23 +1,38 @@
 package com.kukakang.siagarujuk.data.local
 
 import com.kukakang.siagarujuk.domain.model.Attachment
+import com.kukakang.siagarujuk.domain.model.AttachmentType
 import com.kukakang.siagarujuk.domain.model.ConsultationCase
 import com.kukakang.siagarujuk.domain.model.ContactAttempt
 import com.kukakang.siagarujuk.domain.model.DoctorReply
 
+// --- Lampiran utama (nilai turunan) ---
+
+/**
+ * Lampiran utama sebuah kasus = FOTO pertama (paling awal dibuat), atau null bila belum ada
+ * foto. Tabel `attachment` adalah sumber kebenaran; `ConsultationCase.attachmentPath` HANYA
+ * diisi lewat fungsi ini dan tidak pernah disimpan.
+ */
+fun primaryAttachmentPath(attachments: List<Attachment>): String? =
+    attachments
+        .filter { it.type == AttachmentType.FOTO }
+        .minByOrNull { it.createdAtEpochMs }
+        ?.path
+
 // --- ConsultationCase ---
-fun ConsultationEntity.toDomain() = ConsultationCase(
-    id = id,
-    alias = alias,
-    category = category,
-    complaint = complaint,
-    triageLevel = triageLevel,
-    status = status,
-    syncState = syncState,
-    attachmentPath = attachmentPath,
-    createdAtEpochMs = createdAtEpochMs,
+fun CaseWithAttachments.toDomain(): ConsultationCase = ConsultationCase(
+    id = consultation.id,
+    alias = consultation.alias,
+    category = consultation.category,
+    complaint = consultation.complaint,
+    triageLevel = consultation.triageLevel,
+    status = consultation.status,
+    syncState = consultation.syncState,
+    attachmentPath = primaryAttachmentPath(attachments.map { it.toDomain() }),
+    createdAtEpochMs = consultation.createdAtEpochMs,
 )
 
+/** [ConsultationCase.attachmentPath] sengaja diabaikan: nilainya turunan dari tabel attachment. */
 fun ConsultationCase.toEntity() = ConsultationEntity(
     id = id,
     alias = alias,
@@ -26,7 +41,6 @@ fun ConsultationCase.toEntity() = ConsultationEntity(
     triageLevel = triageLevel,
     status = status,
     syncState = syncState,
-    attachmentPath = attachmentPath,
     createdAtEpochMs = createdAtEpochMs,
 )
 
