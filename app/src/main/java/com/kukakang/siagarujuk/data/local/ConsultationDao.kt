@@ -38,6 +38,20 @@ interface ConsultationDao {
     @Query("DELETE FROM assessment_field WHERE caseId = :caseId")
     suspend fun deleteFields(caseId: String)
 
+    /** Ganti seluruh isian kasus; hapus + tulis ulang berhasil atau batal bersama. */
+    @Transaction
+    suspend fun replaceFields(caseId: String, fields: List<AssessmentFieldEntity>) {
+        deleteFields(caseId)
+        insertFields(fields)
+    }
+
+    /** Kasus dan isiannya dalam SATU transaksi: tidak mungkin ada kasus tanpa isian. */
+    @Transaction
+    suspend fun saveCaseWithFields(case: ConsultationEntity, fields: List<AssessmentFieldEntity>) {
+        upsertCase(case)
+        replaceFields(case.id, fields)
+    }
+
     @Query("SELECT * FROM assessment_field WHERE caseId = :caseId")
     suspend fun getFields(caseId: String): List<AssessmentFieldEntity>
 

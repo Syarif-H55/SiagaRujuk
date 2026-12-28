@@ -1,5 +1,6 @@
 package com.kukakang.siagarujuk.data
 
+import android.database.sqlite.SQLiteConstraintException
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -90,6 +91,39 @@ class RoomConsultationRepositoryTest {
         repo.saveAssessmentFields("1", original.toFieldMap())
         val back = assessmentFromFields(EmergencyCategory.IBU_BAYI, repo.getAssessmentFields("1"))
         assertEquals(original.toFieldMap(), back.toFieldMap())
+    }
+
+    /** Trigger SQLite menggagalkan penulisan isian "gcs" SETELAH kasus dan isian "sbp" ditulis. */
+    private fun failOnGcs() = db.openHelper.writableDatabase.execSQL(
+        "CREATE TRIGGER gagal_gcs BEFORE INSERT ON assessment_field WHEN NEW.`key` = 'gcs' " +
+            "BEGIN SELECT RAISE(ABORT, 'gagal simulasi'); END",
+    )
+
+    private fun trySave(block: suspend () -> Unit) {
+        val error = runCatching { runBlocking { block() } }.exceptionOrNull()
+        assertTrue("harus gagal karena trigger: $error", error is SQLiteConstraintException)
+    }
+
+    @Test
+    fun saveCaseWithFields_gagalDiTengah_tidakAdaYangTersimpan() = runBlocking {
+        val fields = linkedMapOf<String, String?>("sbp" to "85", "gcs" to "12")
+        failOnGcs()
+        trySave { repo.saveCaseWithFields(case("1"), fields) }
+        assertTrue(repo.observeCases().first().isEmpty())
+        assertTrue(repo.getAssessmentFields("1").isEmpty())
+
+        db.openHelper.writableDatabase.execSQL("DROP TRIGGER gagal_gcs")
+        repo.saveCaseWithFields(case("1"), fields)
+        assertEquals(1, repo.observeCases().first().size)
+        assertEquals(fields, repo.getAssessmentFields("1"))
+    }
+
+    @Test
+    fun saveAssessmentFields_gagalDiTengah_isianLamaTetapAda() = runBlocking {
+        repo.saveCaseWithFields(case("1"), mapOf("sbp" to "120"))
+        failOnGcs()
+        trySave { repo.saveAssessmentFields("1", linkedMapOf("sbp" to "85", "gcs" to "12")) }
+        assertEquals(mapOf("sbp" to "120"), repo.getAssessmentFields("1"))
     }
 
     @Test

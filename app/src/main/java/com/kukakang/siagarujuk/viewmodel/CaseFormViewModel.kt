@@ -72,8 +72,11 @@ class CaseFormViewModel(
     private val category: EmergencyCategory,
     private val repository: ConsultationRepository,
     private val clock: Clock = Clock.systemDefaultZone(),
-    private val newId: () -> String = { UUID.randomUUID().toString() },
+    newId: () -> String = { UUID.randomUUID().toString() },
 ) : ViewModel() {
+
+    /** Satu formulir = satu id, sehingga simpan ulang setelah gagal tidak membuat kasus ganda. */
+    private val caseId: String = newId()
 
     private val _uiState = MutableStateFlow(
         evaluate(
@@ -111,7 +114,7 @@ class CaseFormViewModel(
 
         viewModelScope.launch {
             val case = ConsultationCase(
-                id = newId(),
+                id = caseId,
                 alias = state.alias.trim().ifEmpty { DEFAULT_ALIAS },
                 category = category,
                 complaint = state.complaint.trim(),
@@ -121,8 +124,7 @@ class CaseFormViewModel(
                 createdAtEpochMs = clock.millis(),
             )
             try {
-                repository.upsertCase(case)
-                repository.saveAssessmentFields(case.id, assessment.toFieldMap())
+                repository.saveCaseWithFields(case, assessment.toFieldMap())
                 _uiState.update { it.copy(isSaving = false, savedCaseId = case.id) }
             } catch (e: CancellationException) {
                 throw e

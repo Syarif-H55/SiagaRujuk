@@ -2,14 +2,17 @@ package com.kukakang.siagarujuk.viewmodel
 
 import com.kukakang.siagarujuk.data.repository.InMemoryConsultationRepository
 import com.kukakang.siagarujuk.domain.model.CaseStatus
+import com.kukakang.siagarujuk.domain.model.ConsultationCase
 import com.kukakang.siagarujuk.domain.model.EmergencyCategory
 import com.kukakang.siagarujuk.domain.model.SyncState
 import com.kukakang.siagarujuk.domain.model.TriageLevel
+import com.kukakang.siagarujuk.domain.repository.ConsultationRepository
 import java.time.Clock
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -148,5 +151,34 @@ class CaseFormViewModelTest {
         assertEquals("1.5", fields[CaseFormFields.KEY_HOURS_SINCE_LKW])
         assertFalse(fields.containsKey(CaseFormFields.KEY_LKW_TIME))
         assertFalse(fields.containsKey(CaseFormFields.KEY_LKW_PREVIOUS_DAY))
+    }
+
+    @Test
+    fun simpanGagalLaluDiulang_satuKasusDenganIdSama() = runTest {
+        var failNext = true
+        val flaky = object : ConsultationRepository by repo {
+            override suspend fun saveCaseWithFields(case: ConsultationCase, fields: Map<String, String?>) {
+                if (failNext) {
+                    failNext = false
+                    throw IllegalStateException("disk penuh")
+                }
+                repo.saveCaseWithFields(case, fields)
+            }
+        }
+        var counter = 0
+        val vm = CaseFormViewModel(EmergencyCategory.TRAUMA, flaky, clock, newId = { "kasus-${++counter}" })
+        vm.set("gcs", "12")
+
+        vm.onEvent(CaseFormEvent.Submit)
+        assertTrue(vm.uiState.value.saveError.orEmpty().contains("disk penuh"))
+        assertNull(vm.uiState.value.savedCaseId)
+        assertFalse(vm.uiState.value.isSaving)
+        assertTrue(repo.observeCases().first().isEmpty())
+
+        vm.onEvent(CaseFormEvent.Submit)
+        assertEquals("kasus-1", vm.uiState.value.savedCaseId)
+        assertNull(vm.uiState.value.saveError)
+        assertEquals(listOf("kasus-1"), repo.observeCases().first().map { it.id })
+        assertEquals("12", repo.getAssessmentFields("kasus-1")["gcs"])
     }
 }

@@ -35,12 +35,14 @@ internal class RoomConsultationRepository(
 
     override suspend fun deleteCase(id: String) = dao.deleteCase(id)
 
-    override suspend fun saveAssessmentFields(caseId: String, fields: Map<String, String?>) {
-        dao.deleteFields(caseId)
-        dao.insertFields(
-            fields.map { (key, value) -> AssessmentFieldEntity(caseId = caseId, key = key, value = value) },
-        )
-    }
+    override suspend fun saveCaseWithFields(case: ConsultationCase, fields: Map<String, String?>) =
+        dao.saveCaseWithFields(case.toEntity(), fields.toEntities(case.id))
+
+    override suspend fun saveAssessmentFields(caseId: String, fields: Map<String, String?>) =
+        dao.replaceFields(caseId, fields.toEntities(caseId))
+
+    private fun Map<String, String?>.toEntities(caseId: String) =
+        map { (key, value) -> AssessmentFieldEntity(caseId = caseId, key = key, value = value) }
 
     override suspend fun getAssessmentFields(caseId: String): Map<String, String?> =
         dao.getFields(caseId).associate { it.key to it.value }

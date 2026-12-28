@@ -20,6 +20,12 @@ interface ConsultationRepository {
 
     suspend fun upsertCase(case: ConsultationCase)
 
+    /**
+     * Simpan kasus beserta seluruh isian kategorinya secara ATOMIK: keduanya tersimpan atau
+     * tidak sama sekali. Aman diulang dengan id yang sama.
+     */
+    suspend fun saveCaseWithFields(case: ConsultationCase, fields: Map<String, String?>)
+
     suspend fun updateStatus(id: String, status: CaseStatus, sync: SyncState)
 
     suspend fun deleteCase(id: String)

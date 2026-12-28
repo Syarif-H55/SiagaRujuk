@@ -45,6 +45,11 @@ class InMemoryConsultationRepository(
     override suspend fun upsertCase(case: ConsultationCase) =
         cases.update { it + (case.id to case.copy(attachmentPath = null)) }
 
+    override suspend fun saveCaseWithFields(case: ConsultationCase, fields: Map<String, String?>) {
+        saveAssessmentFields(case.id, fields)
+        upsertCase(case)
+    }
+
     override suspend fun updateStatus(id: String, status: CaseStatus, sync: SyncState) {
         cases.update { map ->
             val current = map[id] ?: return@update map
