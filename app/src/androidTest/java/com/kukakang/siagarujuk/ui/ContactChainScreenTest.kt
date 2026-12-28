@@ -20,6 +20,7 @@ import com.kukakang.siagarujuk.domain.model.AttachmentType
 import com.kukakang.siagarujuk.domain.model.CaseStatus
 import com.kukakang.siagarujuk.domain.model.ConsultationCase
 import com.kukakang.siagarujuk.domain.model.EmergencyCategory
+import com.kukakang.siagarujuk.domain.model.NetworkCondition
 import com.kukakang.siagarujuk.domain.model.NetworkStatus
 import com.kukakang.siagarujuk.domain.model.TriageLevel
 import com.kukakang.siagarujuk.domain.usecase.ContactChainUseCase
@@ -63,7 +64,7 @@ class ContactChainScreenTest {
             listOf(VideoCallChannel(succeeds = false), VideoClipChannel(), VoiceNoteChannel(), TextNoteChannel()),
         )
         val vm = ContactChainViewModel(
-            "k1", InMemoryConsultationRepository(listOf(case)), chain, flowOf(NetworkStatus.OFFLINE),
+            "k1", InMemoryConsultationRepository(listOf(case)), chain, flowOf(NetworkCondition(NetworkStatus.OFFLINE)),
         )
         composeRule.setContent {
             SiagaRujukTheme {

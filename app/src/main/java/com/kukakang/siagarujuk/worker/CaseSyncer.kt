@@ -17,11 +17,16 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** Pemberitahuan hasil kirim. Diimplementasikan `NotificationHelper`. */
+/** Pemberitahuan hasil kirim dan balasan. Diimplementasikan `NotificationHelper`. */
 interface SyncNotifier {
     fun caseSent(case: ConsultationCase)
 
     fun caseFailed(case: ConsultationCase)
+
+    fun caseReplied(case: ConsultationCase) = Unit
+
+    /** Ringkasan untuk semua kasus "Muat data contoh", pengganti notifikasi satu per satu. */
+    fun samplesChanged(samples: List<ConsultationCase>) = Unit
 }
 
 /**
@@ -32,6 +37,8 @@ class CaseSyncer(
     private val repository: ConsultationRepository,
     private val remote: RemoteConsultationService,
     private val notifier: SyncNotifier,
+    /** Kasus sudah sampai: mulai menunggu balasan dokter. */
+    private val onCaseSent: suspend (caseId: String) -> Unit = {},
 ) {
     /** Pekerjaan lama yang sedang dibatalkan harus selesai merapikan status sebelum yang baru mulai. */
     private val mutex = Mutex()
@@ -42,6 +49,9 @@ class CaseSyncer(
         val attachmentsOk = sendEach(repository::getUnsentAttachments, { it.id }, ::sendAttachment)
         casesOk && attachmentsOk
     }
+
+    /** Menjalankan [block] saat tidak ada pengiriman yang berjalan. */
+    suspend fun whileIdle(block: suspend () -> Unit) = mutex.withLock { block() }
 
     /**
      * Mengirim rekaman terbaru berjenis [type] SEKARANG untuk rantai kontak; data kasus tetap
@@ -87,11 +97,12 @@ class CaseSyncer(
 
         if (sent) {
             repository.updateStatus(case.id, CaseStatus.TERKIRIM, SyncState.BERHASIL)
-            notifier.caseSent(case)
+            onCaseSent(case.id)
+            notifier.notifyAbout(case, repository) { caseSent(it) }
         } else {
             repository.updateStatus(case.id, CaseStatus.ANTRE, SyncState.GAGAL)
             // Cukup sekali per kasus, bukan pada setiap percobaan ulang.
-            if (case.syncState != SyncState.GAGAL) notifier.caseFailed(case)
+            if (case.syncState != SyncState.GAGAL) notifier.notifyAbout(case, repository) { caseFailed(it) }
         }
         return sent
     }

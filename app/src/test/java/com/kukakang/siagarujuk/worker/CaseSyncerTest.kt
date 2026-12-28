@@ -3,6 +3,7 @@ package com.kukakang.siagarujuk.worker
 import com.kukakang.siagarujuk.data.remote.OfflineRemoteConsultationService
 import com.kukakang.siagarujuk.data.remote.RemoteConsultationService
 import com.kukakang.siagarujuk.data.remote.RemoteResult
+import com.kukakang.siagarujuk.data.remote.ReplyResult
 import com.kukakang.siagarujuk.data.repository.InMemoryConsultationRepository
 import com.kukakang.siagarujuk.domain.channel.ChannelResult
 import com.kukakang.siagarujuk.domain.model.Attachment
@@ -32,6 +33,9 @@ class CaseSyncerTest {
     private val notifier = object : SyncNotifier {
         override fun caseSent(case: ConsultationCase) { log += "notif-terkirim ${case.id}" }
         override fun caseFailed(case: ConsultationCase) { log += "notif-gagal ${case.id}" }
+        override fun samplesChanged(samples: List<ConsultationCase>) {
+            log += "ringkasan ${samples.count { it.status == CaseStatus.TERKIRIM }}/${samples.size}"
+        }
     }
 
     /** Mencatat urutan kirim; id di [failing] gagal. */
@@ -46,6 +50,11 @@ class CaseSyncerTest {
         }
 
         override suspend fun uploadAttachment(attachment: Attachment) = record(attachment.id)
+
+        override suspend fun replyDelayMs() = 0L
+
+        override suspend fun requestReply(case: ConsultationCase, fields: Map<String, String?>) =
+            ReplyResult.Failure("tidak dipakai")
 
         private suspend fun record(id: String): RemoteResult {
             sent += id
@@ -214,6 +223,24 @@ class CaseSyncerTest {
         assertTrue(result is ChannelResult.Failure)
         assertEquals(CaseStatus.TERKIRIM to SyncState.BERHASIL, stateOf("1"))
         assertEquals(SyncState.MENUNGGU, photoState("1"))
+    }
+
+    @Test
+    fun terkirim_memintaBalasan_gagalTidak() = runTest {
+        addCase("a")
+        addCase("b")
+        val requested = mutableListOf<String>()
+        CaseSyncer(repo, RecordingRemote(mutableSetOf("a")), notifier, onCaseSent = { requested += it }).syncAll()
+        assertEquals(listOf("b"), requested)
+    }
+
+    @Test
+    fun dataContoh_hanyaRingkasan_kasusBiasaTetapSatuPerSatu() = runTest {
+        addCase("contoh-1", createdAt = 1)
+        addCase("contoh-2", createdAt = 2)
+        addCase("biasa", createdAt = 3)
+        CaseSyncer(repo, RecordingRemote(), notifier).syncAll()
+        assertEquals(listOf("ringkasan 1/2", "ringkasan 2/2", "notif-terkirim biasa"), log)
     }
 
     @Test

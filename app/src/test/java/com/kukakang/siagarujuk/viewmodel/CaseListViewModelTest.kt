@@ -1,6 +1,7 @@
 package com.kukakang.siagarujuk.viewmodel
 
 import com.kukakang.siagarujuk.data.repository.InMemoryConsultationRepository
+import com.kukakang.siagarujuk.domain.model.NetworkCondition
 import com.kukakang.siagarujuk.domain.model.NetworkStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -18,7 +19,7 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class CaseListViewModelTest {
 
-    private val network = MutableStateFlow(NetworkStatus.ONLINE)
+    private val network = MutableStateFlow(NetworkCondition(NetworkStatus.ONLINE))
     private val asked = MutableStateFlow(false)
 
     @Before
@@ -32,9 +33,9 @@ class CaseListViewModelTest {
     @Test
     fun statusJaringan_mengikutiPemantau() {
         val vm = vm()
-        assertEquals(NetworkStatus.ONLINE, vm.uiState.value.network)
-        network.value = NetworkStatus.OFFLINE
-        assertEquals(NetworkStatus.OFFLINE, vm.uiState.value.network)
+        assertEquals(NetworkStatus.ONLINE, vm.uiState.value.network?.status)
+        network.value = NetworkCondition(NetworkStatus.OFFLINE)
+        assertEquals(NetworkStatus.OFFLINE, vm.uiState.value.network?.status)
     }
 
     @Test

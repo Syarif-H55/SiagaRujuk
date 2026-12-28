@@ -57,6 +57,14 @@ Tips hemat kuota: mulai dengan plan mode, jangan membaca seluruh repo, sebutkan 
 - `DoctorInboxScreen` (terurut triase lalu waktu tunggu, lambda/HOF di `CaseListViewModel`), `DoctorCaseScreen` (saran + keputusan rujuk), `CaseDetailScreen` dengan `AnimatedVisibility`, `toSummaryText()` + tombol salin, `SettingsScreen`.
 - **Selesai bila:** alur petugas → dokter → notifikasi balasan jalan. Centang: LazyColumn, MVVM (`DoctorInboxViewModel`), animasi, extension.
 
+- **Dibagi dua.** M6a (selesai): `SettingsScreen`, `NetworkMode`, balasan simulasi + notifikasi, data contoh, `CaseDetailScreen` versi dasar. Sisanya: `DoctorInboxScreen`, `DoctorCaseScreen`, panel lampiran beranimasi, `toSummaryText()` + salin.
+- **Catatan keputusan M6a:**
+  - "Perlu data tambahan" dibalas bila isian wajib kosong dan triase bukan MERAH; MERAH selalu "segera rujuk". Di data contoh hanya B-03.
+  - Status jaringan di layar = yang terburuk antara perangkat dan mode simulasi, dengan tanda "(simulasi)" bila berasal dari mode.
+  - Mode Lemah: lampiran > 2 MB gagal 80% (asumsi tim).
+  - Notifikasi data contoh digabung menjadi satu ringkasan yang diperbarui di tempat.
+  - Jeda balasan 10–30 detik memakai jadwal WorkManager. Saat aplikasi tertutup, Android bisa menundanya bila kuota kerja latar habis; untuk demo berulang: `adb shell cmd jobscheduler reset-execution-quota -u 0 com.kukakang.siagarujuk`.
+
 ## M7 — Pengujian akhir dan dokumentasi
 - Jalankan semua test, uji tanpa jaringan, uji tiap izin ditolak, periksa daftar 2.2, kumpulkan tangkapan layar untuk expo.
 - Perbarui lembar kerja (link repo, centang akhir) dan samakan prototype Figma PAIM.

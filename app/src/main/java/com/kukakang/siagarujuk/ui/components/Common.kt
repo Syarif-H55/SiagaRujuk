@@ -1,5 +1,6 @@
 package com.kukakang.siagarujuk.ui.components
 
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -80,9 +81,14 @@ fun PrimaryButton(
 /** App bar standar; tombol kembali berupa teks agar tidak butuh pustaka ikon tambahan. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SiagaTopBar(title: String, onBack: (() -> Unit)? = null) {
+fun SiagaTopBar(
+    title: String,
+    onBack: (() -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
     TopAppBar(
         title = { Text(title) },
+        actions = actions,
         navigationIcon = {
             if (onBack != null) {
                 TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) {

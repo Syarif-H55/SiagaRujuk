@@ -150,6 +150,20 @@ object CaseFormFields {
             mapOf(KEY_LKW_TIME to null, KEY_LKW_PREVIOUS_DAY to false.toString())
     }
 
+    /** Isian tersimpan yang bermakna untuk ditampilkan: kosong dan temuan "tidak" dilewati. */
+    fun describe(category: EmergencyCategory, values: Map<String, String?>): List<Pair<String, String>> {
+        val hours = values[KEY_HOURS_SINCE_LKW]?.toDoubleOrNull()
+            ?.let { "Sejak terakhir terlihat normal" to "%.1f jam".format(it) }
+        return listOfNotNull(hours) + forCategory(category).mapNotNull { field ->
+            val value = values[field.key] ?: return@mapNotNull null
+            when (field.kind) {
+                FieldKind.CHECKBOX -> if (value.toBoolean()) field.label to "Ya" else null
+                FieldKind.CHOICE -> field.label to (field.options.firstOrNull { it.value == value }?.label ?: value)
+                else -> field.label to value
+            }
+        }
+    }
+
     /** Label tampilan untuk kunci domain (dipakai daftar "Belum diisi"). */
     fun labelOf(category: EmergencyCategory, key: String): String {
         if (key == KEY_HOURS_SINCE_LKW) return "Jam terakhir terlihat normal"

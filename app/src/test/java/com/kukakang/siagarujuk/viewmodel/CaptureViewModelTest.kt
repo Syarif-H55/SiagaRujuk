@@ -34,6 +34,7 @@ class CaptureViewModelTest {
             return "/tetap/$caseId$tempPath"
         }
         override fun discard(path: String) { discarded += path }
+        override suspend fun deleteAll() = Unit
     }
 
     private val storage = FakeStorage()

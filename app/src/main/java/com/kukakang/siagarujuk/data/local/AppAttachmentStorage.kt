@@ -12,6 +12,7 @@ import kotlinx.coroutines.withContext
 /** Sementara di `cache/capture`, tetap di `files/attachments/{caseId}` (tidak ikut cadangan). */
 class AppAttachmentStorage(private val context: Context) : AttachmentStorage {
 
+    private val attachmentDir get() = File(context.filesDir, "attachments")
     private val tempDir get() = File(context.cacheDir, "capture")
 
     init {
@@ -31,7 +32,7 @@ class AppAttachmentStorage(private val context: Context) : AttachmentStorage {
         compress: Boolean,
     ): String = withContext(Dispatchers.IO) {
         val temp = File(tempPath)
-        val target = File(File(context.filesDir, "attachments/$caseId").apply { mkdirs() }, temp.name)
+        val target = File(File(attachmentDir, caseId).apply { mkdirs() }, temp.name)
         // Foto yang gagal dikecilkan tetap dipakai apa adanya; lampiran tidak boleh hilang.
         val compressed = compress && type == AttachmentType.FOTO &&
             runCatching { PhotoCompressor.compress(temp, target) }.getOrDefault(false)
@@ -46,6 +47,13 @@ class AppAttachmentStorage(private val context: Context) : AttachmentStorage {
 
     override fun discard(path: String) {
         File(path).delete()
+    }
+
+    override suspend fun deleteAll() {
+        withContext(Dispatchers.IO) {
+            attachmentDir.deleteRecursively()
+            tempDir.deleteRecursively()
+        }
     }
 
     private fun AttachmentType.extension() = when (this) {

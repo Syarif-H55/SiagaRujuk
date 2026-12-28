@@ -18,14 +18,17 @@ import com.kukakang.siagarujuk.domain.model.EmergencyCategory
 import com.kukakang.siagarujuk.domain.model.UserRole
 import com.kukakang.siagarujuk.ui.screens.CaptureExits
 import com.kukakang.siagarujuk.ui.screens.CaptureScreen
+import com.kukakang.siagarujuk.ui.screens.CaseDetailScreen
 import com.kukakang.siagarujuk.ui.screens.CaseFormScreen
 import com.kukakang.siagarujuk.ui.screens.CategorySelectScreen
 import com.kukakang.siagarujuk.ui.screens.ContactChainScreen
 import com.kukakang.siagarujuk.ui.screens.HomeScreen
 import com.kukakang.siagarujuk.ui.screens.NotYetAvailableScreen
 import com.kukakang.siagarujuk.ui.screens.RoleSelectScreen
+import com.kukakang.siagarujuk.ui.screens.SettingsScreen
 import com.kukakang.siagarujuk.util.PermissionHandler
 import com.kukakang.siagarujuk.viewmodel.CaptureViewModel
+import com.kukakang.siagarujuk.viewmodel.CaseDetailViewModel
 import com.kukakang.siagarujuk.viewmodel.CaseFormViewModel
 import com.kukakang.siagarujuk.viewmodel.CaseListEvent
 import com.kukakang.siagarujuk.viewmodel.CaseListViewModel
@@ -33,6 +36,7 @@ import com.kukakang.siagarujuk.viewmodel.ContactChainEvent
 import com.kukakang.siagarujuk.viewmodel.ContactChainViewModel
 import com.kukakang.siagarujuk.viewmodel.RoleSelectEvent
 import com.kukakang.siagarujuk.viewmodel.RoleSelectViewModel
+import com.kukakang.siagarujuk.viewmodel.SettingsViewModel
 import kotlinx.coroutines.flow.map
 
 /**
@@ -42,6 +46,9 @@ import kotlinx.coroutines.flow.map
 @Composable
 fun AppNavHost(
     container: AppContainer,
+    /** Kasus dari notifikasi; dibuka di atas beranda. */
+    caseToOpen: String? = null,
+    onCaseOpened: () -> Unit = {},
     navController: NavHostController = rememberNavController(),
 ) {
     NavHost(navController = navController, startDestination = Routes.ROLE) {
@@ -60,7 +67,7 @@ fun AppNavHost(
             val vm: CaseListViewModel = viewModel(
                 factory = CaseListViewModel.factory(
                     repository = container.consultationRepository,
-                    networkStatus = container.networkMonitor.status,
+                    networkStatus = container.networkCondition,
                     notificationAsked = container.userPrefs.prefs.map { it.notificationAsked },
                     saveNotificationAsked = container.userPrefs::setNotificationAsked,
                 ),
@@ -73,6 +80,8 @@ fun AppNavHost(
             HomeScreen(
                 state = state,
                 onNewCase = { navController.navigate(Routes.NEW_CATEGORY) },
+                onOpenCase = { navController.navigate(Routes.caseDetail(it)) { launchSingleTop = true } },
+                onOpenSettings = { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } },
                 onBack = { navController.popBackStack() },
             )
         }
@@ -119,7 +128,7 @@ fun AppNavHost(
                     caseId = caseId,
                     repository = container.consultationRepository,
                     chain = container.contactChain,
-                    networkStatus = container.networkMonitor.status,
+                    networkStatus = container.networkCondition,
                 ),
             )
             val state by vm.uiState.collectAsStateWithLifecycle()
@@ -134,7 +143,8 @@ fun AppNavHost(
                 state = state,
                 onEvent = vm::onEvent,
                 onCapture = { type -> navController.navigate(Routes.capture(caseId, type)) },
-                onDone = { navController.popBackStack(Routes.HOME, inclusive = false) },
+                // Kembali ke beranda atau detail kasus, tergantung dari mana dibuka.
+                onDone = { navController.popBackStack(Routes.CASE_CONTACT, inclusive = true) },
             )
         }
 
@@ -181,12 +191,50 @@ fun AppNavHost(
             )
         }
 
+        composable(
+            route = Routes.CASE_DETAIL,
+            arguments = listOf(navArgument(Routes.ARG_CASE_ID) { type = NavType.StringType }),
+        ) { entry ->
+            val caseId = entry.arguments?.getString(Routes.ARG_CASE_ID).orEmpty()
+            val vm: CaseDetailViewModel = viewModel(
+                factory = CaseDetailViewModel.factory(caseId, container.consultationRepository),
+            )
+            val state by vm.uiState.collectAsStateWithLifecycle()
+            CaseDetailScreen(
+                state = state,
+                onContact = { navController.navigate(Routes.caseContact(caseId)) { launchSingleTop = true } },
+                onBack = { navController.popBackStack(Routes.CASE_DETAIL, inclusive = true) },
+            )
+        }
+
+        composable(Routes.SETTINGS) {
+            val vm: SettingsViewModel = viewModel(
+                factory = SettingsViewModel.factory(container.userPrefs.prefs, container.settingsActions),
+            )
+            val state by vm.uiState.collectAsStateWithLifecycle()
+            SettingsScreen(
+                state = state,
+                onEvent = vm::onEvent,
+                onChangeRole = { navController.navigate(Routes.ROLE) { popUpTo(Routes.ROLE) { inclusive = true } } },
+                onBack = { navController.popBackStack(Routes.SETTINGS, inclusive = true) },
+            )
+        }
+
         composable(Routes.DOCTOR_INBOX) {
             NotYetAvailableScreen(
                 title = "Kotak masuk",
                 message = "Kotak masuk dokter belum tersedia (milestone M6).",
                 onBack = { navController.popBackStack() },
             )
+        }
+    }
+
+    // Setelah NavHost agar grafnya sudah siap. Tombol kembali dari detail menuju beranda.
+    LaunchedEffect(caseToOpen) {
+        if (caseToOpen != null) {
+            navController.navigate(Routes.HOME) { popUpTo(Routes.ROLE) }
+            navController.navigate(Routes.caseDetail(caseToOpen))
+            onCaseOpened()
         }
     }
 }

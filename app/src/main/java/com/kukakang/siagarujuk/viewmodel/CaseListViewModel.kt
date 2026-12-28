@@ -6,7 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.kukakang.siagarujuk.domain.model.ConsultationCase
-import com.kukakang.siagarujuk.domain.model.NetworkStatus
+import com.kukakang.siagarujuk.domain.model.NetworkCondition
 import com.kukakang.siagarujuk.domain.repository.ConsultationRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,7 +19,7 @@ data class CaseListUiState(
     val cases: List<ConsultationCase> = emptyList(),
     val isLoading: Boolean = true,
     /** null = belum diketahui. */
-    val network: NetworkStatus? = null,
+    val network: NetworkCondition? = null,
     val shouldAskNotification: Boolean = false,
 )
 
@@ -33,7 +33,7 @@ sealed interface CaseListEvent {
  */
 class CaseListViewModel(
     repository: ConsultationRepository,
-    networkStatus: Flow<NetworkStatus>,
+    networkStatus: Flow<NetworkCondition>,
     notificationAsked: Flow<Boolean>,
     private val saveNotificationAsked: suspend () -> Unit,
 ) : ViewModel() {
@@ -64,7 +64,7 @@ class CaseListViewModel(
     companion object {
         fun factory(
             repository: ConsultationRepository,
-            networkStatus: Flow<NetworkStatus>,
+            networkStatus: Flow<NetworkCondition>,
             notificationAsked: Flow<Boolean>,
             saveNotificationAsked: suspend () -> Unit,
         ): ViewModelProvider.Factory = viewModelFactory {

@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.kukakang.siagarujuk.domain.model.NetworkCondition
 import com.kukakang.siagarujuk.domain.model.NetworkStatus
 
 fun NetworkStatus.label(): String = when (this) {
@@ -27,7 +28,8 @@ fun NetworkStatus.label(): String = when (this) {
 
 /** Status jaringan: ikon batang sinyal + teks. Warna netral agar tidak tertukar dengan triase. */
 @Composable
-fun NetworkIndicator(status: NetworkStatus, modifier: Modifier = Modifier) {
+fun NetworkIndicator(condition: NetworkCondition, modifier: Modifier = Modifier) {
+    val status = condition.status
     val color = MaterialTheme.colorScheme.onSurface
     val filledBars = when (status) {
         NetworkStatus.ONLINE -> 3
@@ -56,6 +58,7 @@ fun NetworkIndicator(status: NetworkStatus, modifier: Modifier = Modifier) {
                 drawLine(color, Offset.Zero, Offset(size.width, size.height), strokeWidth = 2.dp.toPx())
             }
         }
-        Text("Jaringan: ${status.label()}", style = MaterialTheme.typography.bodyMedium, color = color)
+        val source = if (condition.simulated) " (simulasi)" else ""
+        Text("Jaringan: ${status.label()}$source", style = MaterialTheme.typography.bodyMedium, color = color)
     }
 }

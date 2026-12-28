@@ -4,11 +4,17 @@ import android.app.Application
 import android.content.Context
 import androidx.room.Room
 import androidx.work.Configuration
+import androidx.work.DelegatingWorkerFactory
+import androidx.work.ExistingWorkPolicy
+import androidx.work.WorkManager
+import androidx.work.await
+import com.kukakang.siagarujuk.data.TestDataManager
 import com.kukakang.siagarujuk.data.local.AppAttachmentStorage
 import com.kukakang.siagarujuk.data.local.AppDatabase
 import com.kukakang.siagarujuk.data.prefs.UserPrefsDataStore
+import com.kukakang.siagarujuk.data.remote.ModeAwareRemoteConsultationService
 import com.kukakang.siagarujuk.data.remote.NetworkMode
-import com.kukakang.siagarujuk.data.remote.createService
+import com.kukakang.siagarujuk.data.remote.toStatus
 import com.kukakang.siagarujuk.data.repository.RoomConsultationRepository
 import com.kukakang.siagarujuk.domain.channel.ChannelResult
 import com.kukakang.siagarujuk.domain.channel.TextNoteChannel
@@ -16,17 +22,31 @@ import com.kukakang.siagarujuk.domain.channel.VideoCallChannel
 import com.kukakang.siagarujuk.domain.channel.VideoClipChannel
 import com.kukakang.siagarujuk.domain.channel.VoiceNoteChannel
 import com.kukakang.siagarujuk.domain.model.AttachmentType
+import com.kukakang.siagarujuk.domain.model.NetworkCondition
 import com.kukakang.siagarujuk.domain.model.NetworkStatus
+import com.kukakang.siagarujuk.domain.model.worstNetwork
 import com.kukakang.siagarujuk.domain.repository.AttachmentStorage
 import com.kukakang.siagarujuk.domain.repository.ConsultationRepository
 import com.kukakang.siagarujuk.domain.usecase.ContactChainUseCase
 import com.kukakang.siagarujuk.notification.NotificationHelper
 import com.kukakang.siagarujuk.util.NetworkMonitor
+import com.kukakang.siagarujuk.viewmodel.SettingsActions
 import com.kukakang.siagarujuk.worker.CaseSyncer
+import com.kukakang.siagarujuk.worker.DoctorReplyFetcher
+import com.kukakang.siagarujuk.worker.DoctorReplyWorker
+import com.kukakang.siagarujuk.worker.DoctorReplyWorkerFactory
 import com.kukakang.siagarujuk.worker.SyncWorker
 import com.kukakang.siagarujuk.worker.SyncWorkerFactory
+import com.kukakang.siagarujuk.worker.isAwaitingReply
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 /** DI manual: satu instance dependensi untuk seluruh aplikasi. */
 class AppContainer(private val context: Context) {
@@ -42,13 +62,24 @@ class AppContainer(private val context: Context) {
 
     val userPrefs: UserPrefsDataStore = UserPrefsDataStore(context)
 
-    val networkMonitor: NetworkMonitor = NetworkMonitor(context)
+    private val networkMonitor: NetworkMonitor = NetworkMonitor(context)
+
+    /** Jaringan perangkat digabung dengan mode simulasi dari Pengaturan. */
+    val networkCondition: Flow<NetworkCondition> =
+        combine(networkMonitor.status, userPrefs.prefs.map { it.networkMode.toStatus() }, ::worstNetwork)
+
+    private val remote = ModeAwareRemoteConsultationService(currentMode = { userPrefs.prefs.first().networkMode })
+
+    private val notifications = NotificationHelper(context)
 
     val caseSyncer: CaseSyncer = CaseSyncer(
         repository = consultationRepository,
-        remote = DEFAULT_NETWORK_MODE.createService(),
-        notifier = NotificationHelper(context),
+        remote = remote,
+        notifier = notifications,
+        onCaseSent = { scheduleReply(it, ExistingWorkPolicy.KEEP) },
     )
+
+    val replyFetcher: DoctorReplyFetcher = DoctorReplyFetcher(consultationRepository, remote, notifications)
 
     val attachmentStorage: AttachmentStorage = AppAttachmentStorage(context)
 
@@ -64,11 +95,48 @@ class AppContainer(private val context: Context) {
     /** Dipanggil setelah kasus atau lampiran baru tersimpan. */
     fun requestSync() = SyncWorker.sendNow(context)
 
+    private val testData = TestDataManager(
+        repository = consultationRepository,
+        storage = attachmentStorage,
+        requestSync = ::requestSync,
+        cancelWork = {
+            val workManager = WorkManager.getInstance(context)
+            workManager.cancelUniqueWork(SyncWorker.UNIQUE_NAME).await()
+            workManager.cancelAllWorkByTag(DoctorReplyWorker.TAG).await()
+        },
+        whileSyncIdle = caseSyncer::whileIdle,
+        clearNotifications = notifications::clearAll,
+    )
+
+    val settingsActions = SettingsActions(
+        setDataSaver = userPrefs::setDataSaver,
+        setClipLimit = userPrefs::setClipLimitMinutes,
+        setNetworkMode = ::changeNetworkMode,
+        loadSamples = testData::loadSamples,
+        deleteAll = testData::deleteAll,
+    )
+
+    /** Antrean dan balasan langsung dicoba lagi, tanpa menunggu jeda ulang dari mode sebelumnya. */
+    private suspend fun changeNetworkMode(mode: NetworkMode) {
+        if (userPrefs.prefs.first().networkMode == mode) return
+        userPrefs.setNetworkMode(mode)
+        requestSync()
+        scheduleReplies(ExistingWorkPolicy.REPLACE)
+    }
+
+    /** Kasus yang sudah terkirim tetapi belum dibalas, mis. bila aplikasi mati tepat setelah mengirim. */
+    suspend fun scheduleReplies(policy: ExistingWorkPolicy) =
+        consultationRepository.observeCases().first()
+            .filter { it.isAwaitingReply }
+            .forEach { scheduleReply(it.id, policy) }
+
+    private suspend fun scheduleReply(caseId: String, policy: ExistingWorkPolicy) =
+        DoctorReplyWorker.schedule(context, caseId, remote.replyDelayMs(), policy)
+
     /** Tersambung hanya bila mode simulasi Normal DAN jaringan perangkat Online. // SIMULASI */
     private suspend fun connectVideoCall(): ChannelResult {
         delay(VIDEO_CALL_DELAY_MS)
-        val network = networkMonitor.status.first()
-        return if (DEFAULT_NETWORK_MODE == NetworkMode.NORMAL && network == NetworkStatus.ONLINE) {
+        return if (networkCondition.first().status == NetworkStatus.ONLINE) {
             ChannelResult.Success
         } else {
             ChannelResult.Failure("Sinyal tidak cukup untuk video call")
@@ -77,7 +145,7 @@ class AppContainer(private val context: Context) {
 
     private suspend fun sendRecording(caseId: String, type: AttachmentType): ChannelResult {
         // Layanan simulasi tidak memakai jaringan, jadi kondisi offline diperiksa di sini.
-        val result = if (networkMonitor.status.first() == NetworkStatus.OFFLINE) {
+        val result = if (networkCondition.first().status == NetworkStatus.OFFLINE) {
             ChannelResult.Failure("Tidak ada jaringan; rekaman menunggu di antrean")
         } else {
             caseSyncer.sendAttachmentNow(caseId, type)
@@ -87,8 +155,6 @@ class AppContainer(private val context: Context) {
     }
 
     private companion object {
-        /** Pilihan mode lewat layar Pengaturan menyusul di M6. */
-        val DEFAULT_NETWORK_MODE = NetworkMode.NORMAL
         const val VIDEO_CALL_DELAY_MS = 1_500L
     }
 }
@@ -100,12 +166,20 @@ class SiagaRujukApplication : Application(), Configuration.Provider {
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
-            .setWorkerFactory(SyncWorkerFactory { container.caseSyncer })
+            .setWorkerFactory(
+                DelegatingWorkerFactory().apply {
+                    addFactory(SyncWorkerFactory { container.caseSyncer })
+                    addFactory(DoctorReplyWorkerFactory { container.replyFetcher })
+                },
+            )
             .build()
 
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
         SyncWorker.ensureScheduled(this)
+        CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
+            container.scheduleReplies(ExistingWorkPolicy.KEEP)
+        }
     }
 }

@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.ListenableWorker.Result
 import androidx.work.NetworkType
 import androidx.work.testing.TestListenableWorkerBuilder
+import androidx.work.workDataOf
 import com.kukakang.siagarujuk.data.local.AppDatabase
 import com.kukakang.siagarujuk.data.remote.FakeNetworkConfig
 import com.kukakang.siagarujuk.data.remote.FakeRemoteConsultationService
@@ -89,6 +90,19 @@ class SyncWorkerTest {
             assertEquals(CaseStatus.TERKIRIM to SyncState.BERHASIL, it.status to it.syncState)
         }
         assertEquals(SyncState.BERHASIL, repo.observeAttachments("merah").first().single().uploadState)
+    }
+
+    @Test
+    fun balasanDokter_tersimpanDanStatusDibalas() = runBlocking {
+        repo.updateStatus("merah", CaseStatus.TERKIRIM, SyncState.BERHASIL)
+        val fake = FakeRemoteConsultationService()
+        val worker = TestListenableWorkerBuilder<DoctorReplyWorker>(context)
+            .setInputData(workDataOf(DoctorReplyWorker.KEY_CASE_ID to "merah"))
+            .setWorkerFactory(DoctorReplyWorkerFactory { DoctorReplyFetcher(repo, fake, silent) })
+            .build()
+        assertEquals(Result.success(), worker.doWork())
+        assertEquals(CaseStatus.DIBALAS, repo.getCase("merah")?.status)
+        assertEquals(1, repo.getDoctorReplies("merah").size)
     }
 
     @Test

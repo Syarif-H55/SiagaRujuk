@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -14,6 +15,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.kukakang.siagarujuk.domain.model.CaseStatus
 import com.kukakang.siagarujuk.domain.model.ConsultationCase
 import com.kukakang.siagarujuk.domain.model.EmergencyCategory
+import com.kukakang.siagarujuk.domain.model.NetworkCondition
 import com.kukakang.siagarujuk.domain.model.NetworkStatus
 import com.kukakang.siagarujuk.domain.model.TriageLevel
 import com.kukakang.siagarujuk.ui.components.NetworkIndicator
@@ -38,10 +41,18 @@ import com.kukakang.siagarujuk.viewmodel.CaseListUiState
 fun HomeScreen(
     state: CaseListUiState,
     onNewCase: () -> Unit,
+    onOpenCase: (caseId: String) -> Unit,
+    onOpenSettings: () -> Unit,
     onBack: () -> Unit,
 ) {
     Scaffold(
-        topBar = { SiagaTopBar("Kasus", onBack) },
+        topBar = {
+            SiagaTopBar("Kasus", onBack) {
+                TextButton(onClick = onOpenSettings, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text("Pengaturan")
+                }
+            }
+        },
         bottomBar = {
             Box(modifier = Modifier.padding(16.dp)) {
                 PrimaryButton(text = "Kasus Baru", onClick = onNewCase)
@@ -65,7 +76,7 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.testTag("case_list"),
                 ) {
-                    items(state.cases, key = { it.id }) { case -> CaseRow(case) }
+                    items(state.cases, key = { it.id }) { case -> CaseRow(case, onClick = { onOpenCase(case.id) }) }
                 }
             }
         }
@@ -73,8 +84,8 @@ fun HomeScreen(
 }
 
 @Composable
-private fun CaseRow(case: ConsultationCase) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+private fun CaseRow(case: ConsultationCase, onClick: () -> Unit) {
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 TriageChip(case.triageLevel)
@@ -108,9 +119,11 @@ private fun HomePreview() {
                     ),
                 ),
                 isLoading = false,
-                network = NetworkStatus.ONLINE,
+                network = NetworkCondition(NetworkStatus.ONLINE),
             ),
             onNewCase = {},
+            onOpenCase = {},
+            onOpenSettings = {},
             onBack = {},
         )
     }

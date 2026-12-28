@@ -73,6 +73,10 @@ class InMemoryConsultationRepository(
         attempts.update { it - id }
     }
 
+    override suspend fun deleteAllCases() {
+        cases.value.keys.forEach { deleteCase(it) }
+    }
+
     override suspend fun saveAssessmentFields(caseId: String, fields: Map<String, String?>) =
         this.fields.update { it + (caseId to fields) }
 
@@ -102,6 +106,20 @@ class InMemoryConsultationRepository(
         replies.update { map ->
             map + (reply.caseId to (map[reply.caseId].orEmpty() + reply))
         }
+
+    override suspend fun saveDoctorReply(reply: DoctorReply): Boolean {
+        val case = cases.value[reply.caseId] ?: return false
+        if (getDoctorReplies(reply.caseId).isNotEmpty()) return false
+        addDoctorReply(reply)
+        updateStatus(case.id, CaseStatus.DIBALAS, case.syncState)
+        return true
+    }
+
+    override fun observeDoctorReplies(caseId: String): Flow<List<DoctorReply>> =
+        replies.map { it[caseId].orEmpty() }
+
+    override fun observeContactAttempts(caseId: String): Flow<List<ContactAttempt>> =
+        attempts.map { it[caseId].orEmpty() }
 
     override suspend fun getDoctorReplies(caseId: String): List<DoctorReply> =
         replies.value[caseId].orEmpty()

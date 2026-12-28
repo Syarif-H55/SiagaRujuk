@@ -16,6 +16,8 @@ import com.kukakang.siagarujuk.domain.model.CaseStatus
 import com.kukakang.siagarujuk.domain.model.ConsultationCase
 import com.kukakang.siagarujuk.domain.model.ContactAttempt
 import com.kukakang.siagarujuk.domain.model.ContactAttemptStatus
+import com.kukakang.siagarujuk.domain.model.DoctorDecision
+import com.kukakang.siagarujuk.domain.model.DoctorReply
 import com.kukakang.siagarujuk.domain.model.EmergencyCategory
 import com.kukakang.siagarujuk.domain.model.SyncState
 import com.kukakang.siagarujuk.domain.model.TriageLevel
@@ -68,6 +70,23 @@ class RoomConsultationRepositoryTest {
         assertEquals("Pasien 1", repo.getCase("1")?.alias)
         repo.updateStatus("1", CaseStatus.TERKIRIM, SyncState.BERHASIL)
         assertEquals(CaseStatus.TERKIRIM, repo.getCase("1")?.status)
+    }
+
+    @Test
+    fun balasanPertama_menandaiDibalas_berikutnyaDitolak_hapusSemuaCascade() = runBlocking {
+        fun reply(id: String, caseId: String) = DoctorReply(id, caseId, DoctorDecision.RUJUK, id, 1)
+        repo.upsertCase(case("1"))
+        repo.updateStatus("1", CaseStatus.TERKIRIM, SyncState.BERHASIL)
+        assertTrue(repo.saveDoctorReply(reply("r1", "1")))
+        assertEquals(CaseStatus.DIBALAS, repo.getCase("1")?.status)
+        assertEquals(SyncState.BERHASIL, repo.getCase("1")?.syncState)
+        assertEquals(false, repo.saveDoctorReply(reply("r2", "1")))
+        assertEquals(false, repo.saveDoctorReply(reply("r3", "tidak-ada")))
+        assertEquals(listOf("r1"), repo.observeDoctorReplies("1").first().map { it.id })
+
+        repo.deleteAllCases()
+        assertTrue(repo.observeCases().first().isEmpty())
+        assertTrue(repo.getDoctorReplies("1").isEmpty())
     }
 
     @Test

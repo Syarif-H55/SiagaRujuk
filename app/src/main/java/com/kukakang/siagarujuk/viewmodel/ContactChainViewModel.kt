@@ -11,7 +11,7 @@ import com.kukakang.siagarujuk.domain.model.AttachmentType
 import com.kukakang.siagarujuk.domain.model.ConsultationCase
 import com.kukakang.siagarujuk.domain.model.ContactAttempt
 import com.kukakang.siagarujuk.domain.model.ContactAttemptStatus
-import com.kukakang.siagarujuk.domain.model.NetworkStatus
+import com.kukakang.siagarujuk.domain.model.NetworkCondition
 import com.kukakang.siagarujuk.domain.repository.ConsultationRepository
 import com.kukakang.siagarujuk.domain.usecase.ContactChainUseCase
 import kotlinx.coroutines.CancellationException
@@ -41,7 +41,7 @@ data class ContactChainUiState(
     val isLoading: Boolean = true,
     /** null setelah selesai memuat = kasus tidak ditemukan. */
     val case: ConsultationCase? = null,
-    val network: NetworkStatus? = null,
+    val network: NetworkCondition? = null,
     val attempts: Map<ChannelType, ContactAttempt> = emptyMap(),
     val attachments: List<Attachment> = emptyList(),
     /** Tahap yang sedang dikirim. */
@@ -81,7 +81,7 @@ class ContactChainViewModel(
     private val caseId: String,
     private val repository: ConsultationRepository,
     private val chain: ContactChainUseCase,
-    networkStatus: Flow<NetworkStatus>,
+    networkStatus: Flow<NetworkCondition>,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ContactChainUiState(stages = chain.stages))
@@ -188,7 +188,7 @@ class ContactChainViewModel(
             caseId: String,
             repository: ConsultationRepository,
             chain: ContactChainUseCase,
-            networkStatus: Flow<NetworkStatus>,
+            networkStatus: Flow<NetworkCondition>,
         ): ViewModelProvider.Factory = viewModelFactory {
             initializer { ContactChainViewModel(caseId, repository, chain, networkStatus) }
         }

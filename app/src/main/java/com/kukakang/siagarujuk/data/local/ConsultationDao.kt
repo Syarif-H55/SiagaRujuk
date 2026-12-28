@@ -31,6 +31,10 @@ interface ConsultationDao {
     @Query("DELETE FROM consultation WHERE id = :id")
     suspend fun deleteCase(id: String)
 
+    /** Tabel anak ikut terhapus lewat CASCADE. */
+    @Query("DELETE FROM consultation")
+    suspend fun deleteAllCases()
+
     /** Belum terkirim = masih ANTRE, termasuk MENGIRIM yang tertinggal saat aplikasi mati. */
     @Transaction
     @Query("SELECT * FROM consultation WHERE status = 'ANTRE'")
@@ -85,10 +89,27 @@ interface ConsultationDao {
     @Query("SELECT * FROM doctor_reply WHERE caseId = :caseId ORDER BY createdAtEpochMs ASC")
     suspend fun getReplies(caseId: String): List<DoctorReplyEntity>
 
+    @Query("SELECT * FROM doctor_reply WHERE caseId = :caseId ORDER BY createdAtEpochMs ASC")
+    fun observeReplies(caseId: String): Flow<List<DoctorReplyEntity>>
+
+    @Query("UPDATE consultation SET status = 'DIBALAS' WHERE id = :caseId")
+    suspend fun markReplied(caseId: String): Int
+
+    /** Balasan dan status DIBALAS dalam SATU transaksi; hanya untuk balasan pertama. */
+    @Transaction
+    suspend fun insertFirstReply(reply: DoctorReplyEntity): Boolean {
+        if (getReplies(reply.caseId).isNotEmpty() || markReplied(reply.caseId) == 0) return false
+        insertReply(reply)
+        return true
+    }
+
     // --- contact_attempt ---
     @Insert
     suspend fun insertContactAttempt(attempt: ContactAttemptEntity)
 
     @Query("SELECT * FROM contact_attempt WHERE caseId = :caseId ORDER BY startedAtEpochMs ASC")
     suspend fun getContactAttempts(caseId: String): List<ContactAttemptEntity>
+
+    @Query("SELECT * FROM contact_attempt WHERE caseId = :caseId ORDER BY startedAtEpochMs ASC")
+    fun observeContactAttempts(caseId: String): Flow<List<ContactAttemptEntity>>
 }

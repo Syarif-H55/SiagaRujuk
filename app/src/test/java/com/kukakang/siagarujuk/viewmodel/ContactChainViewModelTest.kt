@@ -13,6 +13,7 @@ import com.kukakang.siagarujuk.domain.model.CaseStatus
 import com.kukakang.siagarujuk.domain.model.ConsultationCase
 import com.kukakang.siagarujuk.domain.model.ContactAttemptStatus
 import com.kukakang.siagarujuk.domain.model.EmergencyCategory
+import com.kukakang.siagarujuk.domain.model.NetworkCondition
 import com.kukakang.siagarujuk.domain.model.NetworkStatus
 import com.kukakang.siagarujuk.domain.model.TriageLevel
 import com.kukakang.siagarujuk.domain.usecase.ContactChainUseCase
@@ -59,7 +60,7 @@ class ContactChainViewModelTest {
         caseId,
         repo,
         ContactChainUseCase(listOf(video, clip, voice, TextNoteChannel()), now = { 0 }),
-        MutableStateFlow(NetworkStatus.ONLINE),
+        MutableStateFlow(NetworkCondition(NetworkStatus.ONLINE)),
     )
 
     private fun record(type: AttachmentType) = runBlocking {

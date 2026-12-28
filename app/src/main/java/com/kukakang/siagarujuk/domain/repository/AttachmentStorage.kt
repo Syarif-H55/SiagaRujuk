@@ -15,4 +15,7 @@ interface AttachmentStorage {
     suspend fun store(tempPath: String, caseId: String, type: AttachmentType, compress: Boolean): String
 
     fun discard(path: String)
+
+    /** Hapus semua lampiran dan rekaman sementara. */
+    suspend fun deleteAll()
 }

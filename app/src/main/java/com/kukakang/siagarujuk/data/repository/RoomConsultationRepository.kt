@@ -39,6 +39,8 @@ internal class RoomConsultationRepository(
 
     override suspend fun deleteCase(id: String) = dao.deleteCase(id)
 
+    override suspend fun deleteAllCases() = dao.deleteAllCases()
+
     override suspend fun saveCaseWithFields(case: ConsultationCase, fields: Map<String, String?>) =
         dao.saveCaseWithFields(case.toEntity(), fields.toEntities(case.id))
 
@@ -64,6 +66,15 @@ internal class RoomConsultationRepository(
         dao.updateAttachmentState(id, state.name)
 
     override suspend fun addDoctorReply(reply: DoctorReply) = dao.insertReply(reply.toEntity())
+
+    override suspend fun saveDoctorReply(reply: DoctorReply): Boolean =
+        dao.insertFirstReply(reply.toEntity())
+
+    override fun observeDoctorReplies(caseId: String): Flow<List<DoctorReply>> =
+        dao.observeReplies(caseId).map { list -> list.map { it.toDomain() } }
+
+    override fun observeContactAttempts(caseId: String): Flow<List<ContactAttempt>> =
+        dao.observeContactAttempts(caseId).map { list -> list.map { it.toDomain() } }
 
     override suspend fun getDoctorReplies(caseId: String): List<DoctorReply> =
         dao.getReplies(caseId).map { it.toDomain() }

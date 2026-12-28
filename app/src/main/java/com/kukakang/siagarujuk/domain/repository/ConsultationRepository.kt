@@ -33,6 +33,9 @@ interface ConsultationRepository {
 
     suspend fun deleteCase(id: String)
 
+    /** Hapus semua kasus beserta isian, lampiran, balasan, dan percobaan kontaknya. */
+    suspend fun deleteAllCases()
+
     suspend fun saveAssessmentFields(caseId: String, fields: Map<String, String?>)
 
     suspend fun getAssessmentFields(caseId: String): Map<String, String?>
@@ -48,11 +51,21 @@ interface ConsultationRepository {
 
     suspend fun addDoctorReply(reply: DoctorReply)
 
+    /**
+     * Simpan balasan pertama dan tandai kasus DIBALAS secara ATOMIK.
+     * @return false bila kasus tidak ada atau sudah punya balasan (tidak ada yang diubah).
+     */
+    suspend fun saveDoctorReply(reply: DoctorReply): Boolean
+
     suspend fun getDoctorReplies(caseId: String): List<DoctorReply>
+
+    fun observeDoctorReplies(caseId: String): Flow<List<DoctorReply>>
 
     suspend fun addContactAttempt(caseId: String, attempt: ContactAttempt)
 
     suspend fun getContactAttempts(caseId: String): List<ContactAttempt>
+
+    fun observeContactAttempts(caseId: String): Flow<List<ContactAttempt>>
 }
 
 /** Urutan kirim bersama untuk semua implementasi (MERAH = ordinal terkecil). */
