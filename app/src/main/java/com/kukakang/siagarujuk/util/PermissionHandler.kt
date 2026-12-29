@@ -65,7 +65,7 @@ object PermissionHandler {
         fun currentlyGranted() = needed.filter { isGranted(context, it) }.toSet()
 
         var granted by remember { mutableStateOf(currentlyGranted()) }
-        var blocked by remember { mutableStateOf(emptySet<String>()) }
+        var blocked by rememberSaveable { mutableStateOf(emptySet<String>()) }
         var asked by rememberSaveable { mutableStateOf(false) }
         val launcher = rememberLauncherForActivityResult(
             ActivityResultContracts.RequestMultiplePermissions(),

@@ -19,7 +19,7 @@ class TraumaAssessmentTest {
     @Test
     fun kasus10_syokIndeks1_2_merah() {
         val a = TraumaAssessment(mechanism = TraumaMechanism.KLL_MOBIL, gcs = 15, hr = 120, sbp = 100)
-        assertEquals(1.2, a.shockIndex!!, 0.001)
+        assertEquals(1.2, requireNotNull(a.shockIndex), 0.001)
         assertEquals(TriageLevel.MERAH, a.calculateTriage())
     }
 
