@@ -92,6 +92,7 @@ class AppContainer(private val context: Context, private val appScope: Coroutine
     val accountRepository: AccountRepository = RoomAccountRepository(database.accountDao())
 
     val userPrefs: UserPrefsDataStore = UserPrefsDataStore(context)
+    val notificationAsked: Flow<Boolean> = userPrefs.prefs.map { it.notificationAsked }
 
     val passwordHasher = PasswordHasher()
 

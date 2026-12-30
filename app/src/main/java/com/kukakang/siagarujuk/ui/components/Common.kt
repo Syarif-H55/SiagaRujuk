@@ -1,5 +1,6 @@
 package com.kukakang.siagarujuk.ui.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -29,6 +30,14 @@ fun EmergencyCategory.label(): String = when (this) {
     EmergencyCategory.NYERI_DADA -> "Nyeri Dada"
     EmergencyCategory.TRAUMA -> "Trauma"
     EmergencyCategory.IBU_BAYI -> "Ibu & Bayi"
+}
+
+@DrawableRes
+fun EmergencyCategory.icon(): Int = when (this) {
+    EmergencyCategory.STROKE -> R.drawable.ic_stroke
+    EmergencyCategory.NYERI_DADA -> R.drawable.ic_heart
+    EmergencyCategory.TRAUMA -> R.drawable.ic_trauma
+    EmergencyCategory.IBU_BAYI -> R.drawable.ic_maternal
 }
 
 fun CaseStatus.label(): String = when (this) {

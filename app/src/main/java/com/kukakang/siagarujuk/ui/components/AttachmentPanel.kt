@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -91,8 +89,8 @@ fun AttachmentPanel(
 
 @Composable
 private fun AttachmentCard(attachment: Attachment, showUploadState: Boolean) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    SiagaCard {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val duration = attachment.durationMs?.let { " · ${formatCountdown(it)}" }.orEmpty()
             Text(attachment.type.label() + duration, style = MaterialTheme.typography.titleSmall)
             if (showUploadState) {

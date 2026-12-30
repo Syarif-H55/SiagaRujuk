@@ -58,7 +58,7 @@ class DoctorScreensTest {
             waiting = listOf(InboxItem(case, 130)),
             replied = listOf(InboxItem(case.copy(id = "2", alias = "Pasien B", status = CaseStatus.DIBALAS), 5)),
         )
-        composeRule.setContent { SiagaRujukTheme { DoctorInboxScreen(state, { opened += it }, {}) } }
+        composeRule.setContent { SiagaRujukTheme { DoctorInboxScreen(state, {}, { opened += it }, {}) } }
         composeRule.onNodeWithText("baru", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText("Menunggu 2 jam 10 menit", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText("Pasien A", useUnmergedTree = true).performClick()

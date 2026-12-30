@@ -117,6 +117,12 @@ Tujuannya melengkapi fitur (login, kelola data oleh admin, log aktivitas) dan me
 - Terapkan tema baru ke semua layar, termasuk kamera dan rantai kontak (lihat `UI_AND_SEED.md`).
 - Beranda dan kotak masuk: ringkasan jumlah, saringan, garis warna triase. Formulir: bagian terpisah dan kartu triase tetap di atas. Detail kasus: linimasa status.
 - **Selesai bila:** semua layar memakai komponen yang sama, UI test hijau, dan terbaca pada ukuran huruf besar.
+- **Status: selesai 30 Des 2026** (153 unit test dan 34 test emulator hijau; dicoba pada huruf 1,5× dan mode gelap).
+- **Keputusan M10:**
+  - Kartu triase di formulir dibuat ringkas karena selalu terlihat; daftar "Belum diisi" ikut tergulir di bawahnya.
+  - Balasan dokter tampil di atas linimasa status, karena itu yang paling ditunggu petugas.
+  - Garis tepi tebal hanya untuk kasus MERAH yang belum dibalas.
+  - Nama pada kasus dan balasan diambil dari `Directory`; balasan tanpa `doctorId` ditulis "Balasan simulasi".
 
 ## M11 — Uji akhir dan pengumpulan
 - Semua test, uji manual ketiga peran, uji tanpa jaringan, uji izin ditolak.

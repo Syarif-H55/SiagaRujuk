@@ -64,3 +64,4 @@ adb shell cmd jobscheduler reset-execution-quota -u 0 com.kukakang.siagarujuk
 - [Milestone dan catatan keputusan](app/src/docs/MILESTONES.md)
 - [Aturan triase dan sumbernya](app/src/docs/TRIAGE_SPEC.md)
 - [Teks layar dan data contoh](app/src/docs/UI_AND_SEED.md)
+- [Bahan prototype Figma](app/src/docs/FIGMA.md)

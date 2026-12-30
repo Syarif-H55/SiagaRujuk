@@ -10,13 +10,16 @@ import com.kukakang.siagarujuk.domain.model.ConsultationCase
 import com.kukakang.siagarujuk.domain.model.DoctorDecision
 import com.kukakang.siagarujuk.domain.model.DoctorReply
 import com.kukakang.siagarujuk.domain.model.SyncState
+import com.kukakang.siagarujuk.domain.repository.AccountRepository
 import com.kukakang.siagarujuk.domain.repository.ConsultationRepository
 import com.kukakang.siagarujuk.worker.SendReplyOutcome
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -33,6 +36,7 @@ data class DoctorCaseUiState(
     val advice: String = "",
     val isSending: Boolean = false,
     val message: String? = null,
+    val directory: Directory = Directory(),
 ) {
     val canSend: Boolean get() = decision != null && !isSending && reply == null
 }
@@ -47,6 +51,7 @@ sealed interface DoctorCaseEvent {
 class DoctorCaseViewModel(
     private val caseId: String,
     repository: ConsultationRepository,
+    directory: Flow<Directory> = flowOf(Directory()),
     private val sendReply: suspend (caseId: String, DoctorDecision, advice: String) -> SendReplyOutcome,
 ) : ViewModel() {
 
@@ -54,6 +59,9 @@ class DoctorCaseViewModel(
     val uiState: StateFlow<DoctorCaseUiState> = _uiState.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            directory.collect { names -> _uiState.update { it.copy(directory = names) } }
+        }
         viewModelScope.launch {
             repository.markRead(caseId)
             combine(
@@ -115,9 +123,10 @@ class DoctorCaseViewModel(
         fun factory(
             caseId: String,
             repository: ConsultationRepository,
+            accounts: AccountRepository,
             sendReply: suspend (String, DoctorDecision, String) -> SendReplyOutcome,
         ): ViewModelProvider.Factory = viewModelFactory {
-            initializer { DoctorCaseViewModel(caseId, repository, sendReply) }
+            initializer { DoctorCaseViewModel(caseId, repository, accounts.observeDirectory(), sendReply) }
         }
     }
 }

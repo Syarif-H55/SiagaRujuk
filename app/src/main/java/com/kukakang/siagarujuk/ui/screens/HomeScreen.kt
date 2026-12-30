@@ -1,21 +1,16 @@
 package com.kukakang.siagarujuk.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
@@ -25,20 +20,29 @@ import com.kukakang.siagarujuk.domain.model.ConsultationCase
 import com.kukakang.siagarujuk.domain.model.EmergencyCategory
 import com.kukakang.siagarujuk.domain.model.NetworkCondition
 import com.kukakang.siagarujuk.domain.model.NetworkStatus
+import com.kukakang.siagarujuk.domain.model.SyncState
 import com.kukakang.siagarujuk.domain.model.TriageLevel
+import com.kukakang.siagarujuk.ui.components.BottomActions
+import com.kukakang.siagarujuk.ui.components.CaseCard
+import com.kukakang.siagarujuk.ui.components.EmptyMessage
+import com.kukakang.siagarujuk.ui.components.FilterRow
+import com.kukakang.siagarujuk.ui.components.MutedText
 import com.kukakang.siagarujuk.ui.components.NetworkIndicator
 import com.kukakang.siagarujuk.ui.components.PrimaryButton
 import com.kukakang.siagarujuk.ui.components.SettingsAction
 import com.kukakang.siagarujuk.ui.components.SiagaTopBar
 import com.kukakang.siagarujuk.ui.components.SimulationBanner
-import com.kukakang.siagarujuk.ui.components.TriageChip
+import com.kukakang.siagarujuk.ui.components.formatDateTime
 import com.kukakang.siagarujuk.ui.components.label
 import com.kukakang.siagarujuk.ui.theme.SiagaRujukTheme
+import com.kukakang.siagarujuk.viewmodel.CaseListEvent
 import com.kukakang.siagarujuk.viewmodel.CaseListUiState
+import com.kukakang.siagarujuk.viewmodel.ReplyFilter
 
 @Composable
 fun HomeScreen(
     state: CaseListUiState,
+    onEvent: (CaseListEvent) -> Unit,
     onNewCase: () -> Unit,
     onOpenCase: (caseId: String) -> Unit,
     onOpenSettings: () -> Unit,
@@ -48,9 +52,7 @@ fun HomeScreen(
             SiagaTopBar("Kasus") { SettingsAction(onOpenSettings) }
         },
         bottomBar = {
-            Box(modifier = Modifier.padding(16.dp)) {
-                PrimaryButton(text = "Kasus Baru", onClick = onNewCase)
-            }
+            BottomActions { PrimaryButton(text = "Kasus Baru", onClick = onNewCase) }
         },
     ) { padding ->
         Column(
@@ -59,18 +61,20 @@ fun HomeScreen(
                 .padding(padding),
         ) {
             SimulationBanner()
-            state.network?.let { NetworkIndicator(it) }
+            state.network?.let { NetworkIndicator(it, Modifier.padding(horizontal = 16.dp)) }
             if (!state.isLoading && state.cases.isEmpty()) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Belum ada kasus", style = MaterialTheme.typography.titleMedium)
-                }
+                EmptyMessage("Belum ada kasus")
             } else {
                 LazyColumn(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.testTag("case_list"),
                 ) {
-                    items(state.cases, key = { it.id }) { case -> CaseRow(case, onClick = { onOpenCase(case.id) }) }
+                    if (!state.isLoading) item(key = "ringkasan") { Summary(state, onEvent) }
+                    if (!state.isLoading && state.visibleCases.isEmpty()) {
+                        item(key = "kosong") { EmptyMessage("Tidak ada kasus yang cocok") }
+                    }
+                    items(state.visibleCases, key = { it.id }) { case -> CaseRow(case, onClick = { onOpenCase(case.id) }) }
                 }
             }
         }
@@ -79,19 +83,40 @@ fun HomeScreen(
 
 @Composable
 private fun CaseRow(case: ConsultationCase, onClick: () -> Unit) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                TriageChip(case.triageLevel)
-                Text(case.category.label(), style = MaterialTheme.typography.titleMedium)
-            }
-            Text(case.alias, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                text = "Status: ${case.status.label()} · ${case.syncState.label()}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+    CaseCard(case, onClick) {
+        Text(
+            // Setelah sampai, status kasus sudah menjelaskan pengirimannya.
+            text = case.status.label() + if (case.syncState == SyncState.BERHASIL) "" else " · ${case.syncState.label()}",
+            style = MaterialTheme.typography.titleMedium,
+            color = if (case.status == CaseStatus.DIBALAS) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            },
+        )
+        MutedText(formatDateTime(case.createdAtEpochMs))
+    }
+}
+
+@Composable
+private fun Summary(state: CaseListUiState, onEvent: (CaseListEvent) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            if (state.waitingCount == 0) "Semua kasus sudah dibalas" else "${state.waitingCount} kasus menunggu balasan",
+            style = MaterialTheme.typography.headlineSmall,
+        )
+        FilterRow(
+            options = ReplyFilter.entries,
+            selected = state.filter,
+            label = {
+                when (it) {
+                    ReplyFilter.MENUNGGU -> "Menunggu (${state.waitingCount})"
+                    ReplyFilter.DIBALAS -> "Dibalas (${state.repliedCount})"
+                }
+            },
+            onSelected = { onEvent(CaseListEvent.FilterChanged(it)) },
+            allLabel = "Semua (${state.cases.size})",
+        )
     }
 }
 
@@ -115,6 +140,7 @@ private fun HomePreview() {
                 isLoading = false,
                 network = NetworkCondition(NetworkStatus.ONLINE),
             ),
+            onEvent = {},
             onNewCase = {},
             onOpenCase = {},
             onOpenSettings = {},

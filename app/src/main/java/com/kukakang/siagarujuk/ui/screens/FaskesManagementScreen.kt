@@ -1,12 +1,10 @@
 package com.kukakang.siagarujuk.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -23,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.kukakang.siagarujuk.domain.model.FaskesType
+import com.kukakang.siagarujuk.ui.components.BottomActions
 import com.kukakang.siagarujuk.ui.components.EmptyMessage
 import com.kukakang.siagarujuk.ui.components.NeutralBadge
 import com.kukakang.siagarujuk.ui.components.PrimaryButton
@@ -45,7 +44,7 @@ fun FaskesManagementScreen(
     Scaffold(
         topBar = { SiagaTopBar("Faskes", onBack) },
         bottomBar = {
-            Box(Modifier.navigationBarsPadding().padding(16.dp)) {
+            BottomActions {
                 PrimaryButton("Tambah faskes", { onEvent(FaskesManagementEvent.AddClicked) })
             }
         },

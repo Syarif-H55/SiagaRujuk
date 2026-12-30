@@ -1,25 +1,24 @@
 package com.kukakang.siagarujuk.ui.screens
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.kukakang.siagarujuk.R
 import com.kukakang.siagarujuk.domain.channel.ChannelType
 import com.kukakang.siagarujuk.domain.model.AttachmentType
 import com.kukakang.siagarujuk.domain.model.CaseStatus
@@ -29,9 +28,12 @@ import com.kukakang.siagarujuk.domain.model.ContactAttemptStatus
 import com.kukakang.siagarujuk.domain.model.EmergencyCategory
 import com.kukakang.siagarujuk.domain.model.SyncState
 import com.kukakang.siagarujuk.domain.model.TriageLevel
+import com.kukakang.siagarujuk.ui.components.BottomActions
+import com.kukakang.siagarujuk.ui.components.CircleIcon
 import com.kukakang.siagarujuk.ui.components.NetworkIndicator
 import com.kukakang.siagarujuk.ui.components.PrimaryButton
 import com.kukakang.siagarujuk.ui.components.SecondaryButton
+import com.kukakang.siagarujuk.ui.components.SiagaCard
 import com.kukakang.siagarujuk.ui.components.SiagaTopBar
 import com.kukakang.siagarujuk.ui.components.label
 import com.kukakang.siagarujuk.ui.theme.SiagaRujukTheme
@@ -45,6 +47,14 @@ private fun ChannelType.label() = when (this) {
     ChannelType.VIDEO_CLIP -> "Klip video"
     ChannelType.VOICE_NOTE -> "Voice note"
     ChannelType.TEXT -> "Catatan teks"
+}
+
+@DrawableRes
+private fun ChannelType.icon() = when (this) {
+    ChannelType.VIDEO_CALL -> R.drawable.ic_call
+    ChannelType.VIDEO_CLIP -> R.drawable.ic_video
+    ChannelType.VOICE_NOTE -> R.drawable.ic_mic
+    ChannelType.TEXT -> R.drawable.ic_message
 }
 
 private fun ChannelType.actionLabel() = when (this) {
@@ -84,6 +94,7 @@ fun ContactChainScreen(
             val sent = case.syncState == SyncState.BERHASIL
             StageCard(
                 tag = "stage_DATA",
+                icon = R.drawable.ic_send,
                 glyph = if (sent) "✓" else "…",
                 title = "Data terkirim",
                 status = if (sent) "Berhasil" else case.syncState.label(),
@@ -127,12 +138,13 @@ private fun ChannelStage(stage: ChannelType, state: ContactChainUiState, case: C
         } else {
             null
         }
-    StageCard("stage_${stage.name}", glyph, stage.label(), status, detail, highlighted = isCurrent)
+    StageCard("stage_${stage.name}", stage.icon(), glyph, stage.label(), status, detail, highlighted = isCurrent)
 }
 
 @Composable
 private fun StageCard(
     tag: String,
+    @DrawableRes icon: Int,
     glyph: String,
     title: String,
     status: String,
@@ -140,26 +152,24 @@ private fun StageCard(
     highlighted: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = if (highlighted) colors.primaryContainer else colors.surfaceVariant,
-            contentColor = if (highlighted) colors.onPrimaryContainer else colors.onSurfaceVariant,
-        ),
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag(tag),
+    SiagaCard(
+        accent = if (highlighted) colors.primary else null,
+        emphasized = highlighted,
+        containerColor = if (highlighted) colors.primaryContainer else colors.surfaceContainerLow,
+        modifier = Modifier.testTag(tag),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.padding(16.dp),
         ) {
-            Text(glyph, style = MaterialTheme.typography.headlineSmall)
-            Column {
+            CircleIcon(icon)
+            Column(modifier = Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(status, style = MaterialTheme.typography.bodyLarge)
                 if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium)
             }
+            // Hiasan; artinya sudah tertulis di baris status.
+            Text(glyph, style = MaterialTheme.typography.titleLarge, modifier = Modifier.clearAndSetSemantics {})
         }
     }
 }
@@ -171,29 +181,27 @@ private fun ContactActions(
     onCapture: (AttachmentType) -> Unit,
     onDone: () -> Unit,
 ) {
-    Surface(tonalElevation = 3.dp) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(16.dp)) {
-            val current = state.current
-            if (current == null) {
-                PrimaryButton("Selesai", onDone)
-                return@Column
-            }
-            val attachment = current.requiredAttachment
-            PrimaryButton(
-                text = if (state.running != null) "Mohon tunggu…" else current.actionLabel(),
-                enabled = state.running == null,
-                onClick = {
-                    if (attachment == null || state.hasRecordingFor(current)) {
-                        onEvent(ContactChainEvent.RunStage)
-                    } else {
-                        onCapture(attachment)
-                    }
-                },
-            )
-            // Teks adalah tahap terakhir yang selalu berhasil, jadi tidak perlu dilewati.
-            if (current != ChannelType.TEXT) {
-                SecondaryButton("Lewati tahap ini", onClick = { onEvent(ContactChainEvent.SkipStage) })
-            }
+    BottomActions {
+        val current = state.current
+        if (current == null) {
+            PrimaryButton("Selesai", onDone)
+            return@BottomActions
+        }
+        val attachment = current.requiredAttachment
+        PrimaryButton(
+            text = if (state.running != null) "Mohon tunggu…" else current.actionLabel(),
+            enabled = state.running == null,
+            onClick = {
+                if (attachment == null || state.hasRecordingFor(current)) {
+                    onEvent(ContactChainEvent.RunStage)
+                } else {
+                    onCapture(attachment)
+                }
+            },
+        )
+        // Teks adalah tahap terakhir yang selalu berhasil, jadi tidak perlu dilewati.
+        if (current != ChannelType.TEXT) {
+            SecondaryButton("Lewati tahap ini", onClick = { onEvent(ContactChainEvent.SkipStage) })
         }
     }
 }

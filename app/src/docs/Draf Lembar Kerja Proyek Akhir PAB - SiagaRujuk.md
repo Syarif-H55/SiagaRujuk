@@ -26,7 +26,7 @@ Desain OOP berpusat pada tiga hal: saluran komunikasi yang bisa saling mengganti
 | Implementasi konkret #1 | `VideoCallChannel` (`domain/channel/VideoCallChannel.kt`) | Mensimulasikan video call dan gagal bila syarat jaringan tidak terpenuhi, sehingga alur fallback bisa didemokan. |
 | Implementasi konkret #2 | `VideoClipChannel` (`domain/channel/VideoClipChannel.kt`) | Mengirim klip video penjelasan (batas 1–3 menit, default 2) lewat antrean unggah saat video call tidak memungkinkan. |
 | Implementasi konkret #3 | `VoiceNoteChannel` (`domain/channel/VoiceNoteChannel.kt`) | Saluran paling ringan yang masih bisa menyampaikan penjelasan lisan ketika video tidak bisa dikirim. |
-| Implementasi konkret #4 | TextNoteChannel (domain/channel/TextNoteChannel.kt) | Saluran terakhir: catatan teks yang tetap masuk antrean saat video call, klip, dan voice note gagal. |
+| Implementasi konkret #4 | `TextNoteChannel` (`domain/channel/TextNoteChannel.kt`) | Saluran terakhir: catatan teks yang tetap masuk antrean saat video call, klip, dan voice note gagal. |
 | Interface (sumber data) | `ConsultationRepository` (`domain/repository/ConsultationRepository.kt`) | Memisahkan ViewModel dari asal data supaya layar tidak berubah ketika sumber data diganti. |
 | Implementasi konkret #1 | `RoomConsultationRepository` (`data/repository/RoomConsultationRepository.kt`) | Penyimpanan lokal offline-first yang menjadi sumber kebenaran aplikasi. |
 | Implementasi konkret #2 | `InMemoryConsultationRepository` (`data/repository/InMemoryConsultationRepository.kt`) | Data simulasi untuk unit test dan Compose Preview tanpa database. |
@@ -36,7 +36,7 @@ Desain OOP berpusat pada tiga hal: saluran komunikasi yang bisa saling mengganti
 | Interface (layanan jarak jauh) | `RemoteConsultationService` (`data/remote/RemoteConsultationService.kt`) | Menjadi batas antara aplikasi dan "server" sehingga layanan Fake bisa diganti API asli kelak. |
 | Implementasi konkret #1 | `FakeRemoteConsultationService` (`data/remote/FakeRemoteConsultationService.kt`) | Mensimulasikan penerimaan kasus dan balasan dokter karena tidak ada backend dan data pasien nyata tidak boleh dipakai. |
 | Implementasi konkret #2 | `OfflineRemoteConsultationService` (`data/remote/OfflineRemoteConsultationService.kt`) | Selalu gagal agar perilaku antrean tanpa sinyal bisa diuji dan didemokan. |
-| Implementasi konkret #3 | ModeAwareRemoteConsultationService (data/remote/NetworkMode.kt) | Membaca mode jaringan simulasi (Normal, Lemah, Offline) pada setiap pengiriman, sehingga perubahan di Pengaturan langsung berlaku. |
+| Implementasi konkret #3 | `ModeAwareRemoteConsultationService` (`data/remote/NetworkMode.kt`) | Membaca mode jaringan simulasi (Normal, Lemah, Offline) pada setiap pengiriman, sehingga perubahan di Pengaturan langsung berlaku. |
 | Inheritance (base class → subclass) | `EmergencyAssessment` (abstract) → `StrokeAssessment`, `ChestPainAssessment`, `TraumaAssessment`, `MaternalNeonatalAssessment` (`domain/assessment/`) | Setiap kategori punya isian dan aturan triase sendiri, tetapi alur validasi tanda vital dan penyimpanannya sama, jadi diwariskan dari satu base class. |
 | Overriding | `calculateTriage()` dan `requiredFields()` di tiap subclass `EmergencyAssessment` | Aturan skor dan daftar isian berbeda per kategori dan dipanggil polimorfik dari `CaseFormViewModel`. |
 
@@ -100,12 +100,12 @@ Di banyak puskesmas, pasien gawat darurat datang ketika tidak ada dokter yang cu
 
 ### Data pendukung
 
-- Sekitar 4,6% puskesmas tidak memiliki dokter, dan 38,8% belum memiliki sembilan jenis tenaga kesehatan standar. Rasio dokter sekitar 1,1 per 1000 penduduk di kota dan 0,27 di perdesaan.
-- Jaringan 4G menjangkau sekitar 98,96% penduduk, tetapi sekitar 21% puskesmas (2.180 dari 10.382) masih memiliki akses internet terbatas.
+- Sekitar 4,6% puskesmas tidak memiliki dokter, dan 38,8% belum lengkap tenaga medisnya (Wakil Menteri Kesehatan, Oktober 2025). Rasio dokter umum sekitar 1,1 per 1000 penduduk di kota dan 0,27 di perdesaan.
+- Jaringan 4G menjangkau sekitar 98,96% penduduk, tetapi hanya sekitar 54% luas wilayah (awal 2026). Sekitar 21% puskesmas (2.180 dari 10.382) masih memiliki akses internet terbatas menurut studi yang terbit pada 2025.
 - Kasus gawat darurat yang menonjol: stroke dan penyakit jantung iskemik termasuk penyebab kematian terbesar; kecelakaan lalu lintas dan kegawatan ibu-bayi juga sering ditangani di fasilitas primer.
-- Puskesmas dibebani banyak aplikasi pelaporan (sekitar 70 aplikasi menurut Kemenkes), sehingga aplikasi baru harus ringan dan sederhana.
+- Puskesmas dibebani banyak aplikasi pelaporan (sekitar 70 aplikasi menurut pejabat Kemenkes), sehingga aplikasi baru harus ringan dan sederhana.
 
-Angka di atas berasal dari cuplikan halaman resmi dan artikel, dan perlu diperiksa ulang sebelum dikumpulkan (lihat Bagian 10 dan Sumber).
+Angka di atas diperiksa ulang pada 30 Desember 2026 terhadap artikel dan studi yang tercantum di bagian Sumber.
 
 ### Pengguna sasaran
 
@@ -161,7 +161,7 @@ Wireframe digambar di Figma (sekaligus menjadi prototype PAIM). Isi tiap layar:
 - **Hubungi dokter:** tahap rantai komunikasi (data, video call, klip, voice note, catatan teks) dengan status tiap tahap dan tombol Lewati.
 - **Ambil lampiran:** pratinjau CameraX, penghitung durasi klip, tombol rekam/foto.
 - **Detail kasus:** ringkasan, linimasa status (Antre, Terkirim, Dibaca, Dibalas), lampiran, balasan dokter, tombol salin ringkasan.
-- **Kotak masuk dokter:** daftar kasus terurut prioritas dengan waktu tunggu.
+- **Kotak masuk dokter:** ringkasan jumlah, saringan triase, dan daftar kasus terurut prioritas dengan waktu tunggu serta asal faskes.
 - **Detail kasus dokter:** ringkasan, lampiran, kolom saran, pilihan keputusan rujuk.
 - **Pengaturan:** profil pengguna, mode hemat data, batas durasi klip, simulasi jaringan, tombol Keluar.
 - **Dasbor admin:** jumlah kasus per triase, kategori, dan status; menu kelola; muat atau hapus data uji.
@@ -305,8 +305,8 @@ Lampiran disimpan di penyimpanan khusus aplikasi sehingga tidak perlu izin penyi
 - **Batas klip** sekitar 2 menit dan bisa diatur; belum final.
 - **Aturan triase** disederhanakan untuk tugas dan perlu divalidasi tenaga medis sebelum dipakai nyata. Isian klinis per kategori bersifat umum.
 - **Data simulasi** saja; tidak ada data pasien nyata, tidak menyimpan NIK.
-- **Angka masalah** berasal dari cuplikan sumber resmi dan perlu diperiksa ulang. Tidak ditemukan daftar nasional kasus IGD tersering, sehingga empat kategori dipilih dari peringkat penyebab kematian dan kegawatan umum.
-- **Regulasi:** Permenkes 20/2019 mengatur telemedicine antar fasilitas; klaim bahwa Pasal 12 mewajibkan aplikasi dari Kemenkes belum terverifikasi.
+- **Angka masalah** berasal dari pernyataan pejabat, berita, dan studi, sehingga tahun dan cara hitungnya bisa berbeda antar sumber. Tidak ditemukan daftar nasional kasus IGD tersering, sehingga empat kategori dipilih dari peringkat penyebab kematian dan kegawatan umum.
+- **Regulasi:** Permenkes 20/2019 mengatur telemedicine antar fasilitas. Menurut Pasal 12, aplikasinya disediakan oleh Kementerian Kesehatan, dan aplikasi yang dikembangkan mandiri harus teregistrasi di sana. Prototipe ini belum teregistrasi, sehingga tidak boleh dipakai untuk layanan nyata.
 - **Belum diisi:** nama lengkap dan NIM Nabil, serta anggota ke-5 beserta NIM.
 - **Lencana “Data belum lengkap”** hanya menangkap isian angka atau pilihan yang kosong. Isian centang (misalnya tanda CPSS) tidak membedakan “belum dinilai” dari “tidak ada”.
 - **Indikator jaringan** di beranda menampilkan yang terburuk antara jaringan perangkat dan mode simulasi, dengan tanda “(simulasi)”.
@@ -318,13 +318,16 @@ Lampiran disimpan di penyimpanan khusus aplikasi sehingga tidak perlu izin penyi
 - **Mode hemat data** hanya mengecilkan foto dan merekam klip kualitas SD; tidak ada penundaan pengiriman khusus. Efeknya baru diverifikasi dari kode, belum diuji langsung.
 - **Login simulasi:** akun diperiksa di database lokal, tanpa server. Akun dibuat oleh admin; tidak ada pendaftaran mandiri. Akun demo sengaja ditampilkan di layar masuk untuk penguji, jadi ini bukan sistem keamanan produksi.
 - **Batas admin:** admin hanya mengelola data di perangkat yang sama. Admin tidak bisa mengubah isi klinis, level triase, balasan dokter, atau aturan triase. Admin aktif terakhir tidak bisa dinonaktifkan.
-- **Status pengerjaan (30 Des 2026):** login (M8) serta seluruh fitur admin dan log aktivitas (M9) sudah selesai. Pembaruan tampilan layar petugas dan dokter, termasuk linimasa status dan saringan, sudah dirancang di dokumen ini tetapi belum diimplementasikan (M10). Catatan ini dihapus setelah fiturnya selesai dan diuji.
+- **Status pengerjaan (30 Des 2026):** semua fitur di dokumen ini sudah diimplementasikan (M1–M10). Yang tersisa adalah uji akhir, tangkapan layar, dan prototype Figma (M11).
 
 ### Sumber
 
 - Kemenkes: halaman pemerataan dokter dan sistem 119 (NCC-PCC-PSC)
-- JDIH: Permenkes 20/2019 tentang telemedicine antar fasilitas
+- detikHealth, 13 Oktober 2025: “Wamenkes Ungkap 4,6 Persen Puskesmas di RI Tak Punya Dokter”
+- detikINET, 2026: “Menkomdigi Ungkap Peta Internet RI: 4G Capai 98,96%”
+- Permenkes 20/2019 tentang telemedicine antar fasilitas (Berita Negara 2019 Nomor 890)
 - Kemenkes: halaman rekam medis elektronik (Permenkes 24/2022)
-- PMC12435787 dan artikel unair.ac.id tentang tenaga kesehatan
+- JMIR Medical Informatics 2025, e65940 (PMC12435787): akses internet dan digitalisasi puskesmas
+- unair.ac.id: “Ketimpangan dan Kekurangan Tenaga Kesehatan di Indonesia” (rasio dokter umum)
 - Antaranews: statistik stroke; Bisnis: Telkomsat AI Telehealth Gateway
 - Hukumonline: telemedicine; Kepmenkes 650/2017

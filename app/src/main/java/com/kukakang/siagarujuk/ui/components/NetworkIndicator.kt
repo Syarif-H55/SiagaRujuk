@@ -41,7 +41,7 @@ fun NetworkIndicator(condition: NetworkCondition, modifier: Modifier = Modifier)
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(vertical = 8.dp)
             .testTag("network_status"),
     ) {
         Canvas(Modifier.size(20.dp).semantics { contentDescription = "Ikon jaringan" }) {

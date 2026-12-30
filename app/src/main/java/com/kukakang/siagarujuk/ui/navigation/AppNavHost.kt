@@ -21,28 +21,25 @@ import com.kukakang.siagarujuk.ui.screens.ActivityLogScreen
 import com.kukakang.siagarujuk.ui.screens.AdminCaseScreen
 import com.kukakang.siagarujuk.ui.screens.AdminDashboardScreen
 import com.kukakang.siagarujuk.ui.screens.AdminMenu
-import com.kukakang.siagarujuk.ui.screens.FaskesManagementScreen
-import com.kukakang.siagarujuk.ui.screens.UserFormScreen
-import com.kukakang.siagarujuk.ui.screens.UserManagementScreen
 import com.kukakang.siagarujuk.ui.screens.CaptureExits
 import com.kukakang.siagarujuk.ui.screens.CaptureScreen
 import com.kukakang.siagarujuk.ui.screens.CaseDetailScreen
 import com.kukakang.siagarujuk.ui.screens.CaseFormScreen
 import com.kukakang.siagarujuk.ui.screens.CategorySelectScreen
 import com.kukakang.siagarujuk.ui.screens.ContactChainScreen
-import com.kukakang.siagarujuk.ui.screens.HomeScreen
-import com.kukakang.siagarujuk.ui.screens.LoginScreen
 import com.kukakang.siagarujuk.ui.screens.DoctorCaseScreen
 import com.kukakang.siagarujuk.ui.screens.DoctorInboxScreen
+import com.kukakang.siagarujuk.ui.screens.FaskesManagementScreen
+import com.kukakang.siagarujuk.ui.screens.HomeScreen
+import com.kukakang.siagarujuk.ui.screens.LoginScreen
 import com.kukakang.siagarujuk.ui.screens.SettingsScreen
+import com.kukakang.siagarujuk.ui.screens.UserFormScreen
+import com.kukakang.siagarujuk.ui.screens.UserManagementScreen
 import com.kukakang.siagarujuk.util.PermissionHandler
 import com.kukakang.siagarujuk.viewmodel.ActivityLogViewModel
 import com.kukakang.siagarujuk.viewmodel.AdminCaseViewModel
 import com.kukakang.siagarujuk.viewmodel.AdminDashboardViewModel
 import com.kukakang.siagarujuk.viewmodel.CaptureViewModel
-import com.kukakang.siagarujuk.viewmodel.FaskesManagementViewModel
-import com.kukakang.siagarujuk.viewmodel.UserFormViewModel
-import com.kukakang.siagarujuk.viewmodel.UserManagementViewModel
 import com.kukakang.siagarujuk.viewmodel.CaseDetailViewModel
 import com.kukakang.siagarujuk.viewmodel.CaseFormViewModel
 import com.kukakang.siagarujuk.viewmodel.CaseListEvent
@@ -51,9 +48,11 @@ import com.kukakang.siagarujuk.viewmodel.ContactChainEvent
 import com.kukakang.siagarujuk.viewmodel.ContactChainViewModel
 import com.kukakang.siagarujuk.viewmodel.DoctorCaseViewModel
 import com.kukakang.siagarujuk.viewmodel.DoctorInboxViewModel
+import com.kukakang.siagarujuk.viewmodel.FaskesManagementViewModel
 import com.kukakang.siagarujuk.viewmodel.LoginViewModel
 import com.kukakang.siagarujuk.viewmodel.SettingsViewModel
-import kotlinx.coroutines.flow.map
+import com.kukakang.siagarujuk.viewmodel.UserFormViewModel
+import com.kukakang.siagarujuk.viewmodel.UserManagementViewModel
 
 /**
  * Graf navigasi. Composable layar hanya menerima state + callback; ViewModel dibuat di sini
@@ -162,7 +161,7 @@ fun AppNavHost(
                 factory = CaseListViewModel.factory(
                     repository = container.consultationRepository,
                     networkStatus = container.networkCondition,
-                    notificationAsked = container.userPrefs.prefs.map { it.notificationAsked },
+                    notificationAsked = container.notificationAsked,
                     saveNotificationAsked = container.userPrefs::setNotificationAsked,
                 ),
             )
@@ -173,6 +172,7 @@ fun AppNavHost(
             )
             HomeScreen(
                 state = state,
+                onEvent = vm::onEvent,
                 onNewCase = { navController.navigate(Routes.NEW_CATEGORY) },
                 onOpenCase = { navController.navigate(Routes.caseDetail(it)) { launchSingleTop = true } },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } },
@@ -293,7 +293,7 @@ fun AppNavHost(
         ) { entry ->
             val caseId = entry.arguments?.getString(Routes.ARG_CASE_ID).orEmpty()
             val vm: CaseDetailViewModel = viewModel(
-                factory = CaseDetailViewModel.factory(caseId, container.consultationRepository),
+                factory = CaseDetailViewModel.factory(caseId, container.consultationRepository, container.accountRepository),
             )
             val state by vm.uiState.collectAsStateWithLifecycle()
             CaseDetailScreen(
@@ -317,11 +317,14 @@ fun AppNavHost(
 
         composable(Routes.DOCTOR_INBOX) {
             val vm: DoctorInboxViewModel = viewModel(
-                factory = DoctorInboxViewModel.factory(container.consultationRepository, container.networkCondition),
+                factory = DoctorInboxViewModel.factory(
+                    container.consultationRepository, container.networkCondition, container.accountRepository,
+                ),
             )
             val state by vm.uiState.collectAsStateWithLifecycle()
             DoctorInboxScreen(
                 state = state,
+                onEvent = vm::onEvent,
                 onOpenCase = { navController.navigate(Routes.doctorCase(it)) { launchSingleTop = true } },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } },
             )
@@ -335,6 +338,7 @@ fun AppNavHost(
                 factory = DoctorCaseViewModel.factory(
                     caseId = entry.arguments?.getString(Routes.ARG_CASE_ID).orEmpty(),
                     repository = container.consultationRepository,
+                    accounts = container.accountRepository,
                     sendReply = container.replySender::send,
                 ),
             )

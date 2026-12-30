@@ -18,20 +18,22 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.kukakang.siagarujuk.domain.model.CaseStatus
+import com.kukakang.siagarujuk.domain.model.DoctorReply
 import com.kukakang.siagarujuk.domain.model.TriageLevel
 import com.kukakang.siagarujuk.ui.components.CaseFindings
+import com.kukakang.siagarujuk.ui.components.CaseTags
 import com.kukakang.siagarujuk.ui.components.EmptyMessage
 import com.kukakang.siagarujuk.ui.components.FilterRow
+import com.kukakang.siagarujuk.ui.components.MutedText
 import com.kukakang.siagarujuk.ui.components.ReplyCard
 import com.kukakang.siagarujuk.ui.components.SearchField
 import com.kukakang.siagarujuk.ui.components.SiagaCard
 import com.kukakang.siagarujuk.ui.components.SiagaTopBar
-import com.kukakang.siagarujuk.ui.components.TriageChip
+import com.kukakang.siagarujuk.ui.components.accent
 import com.kukakang.siagarujuk.ui.components.formatDateTime
 import com.kukakang.siagarujuk.ui.components.label
 import com.kukakang.siagarujuk.ui.components.style
@@ -79,7 +81,7 @@ fun AdminCaseScreen(state: AdminCaseUiState, onEvent: (AdminCaseEvent) -> Unit, 
                     item(key = "kosong") { EmptyMessage(if (filter.showArchived) "Arsip kosong" else "Tidak ada kasus yang cocok") }
                 }
                 items(state.rows, key = { it.case.id }) { row ->
-                    AdminCaseCard(row, state.opened?.takeIf { it.caseId == row.case.id }, onEvent)
+                    AdminCaseCard(row, state.opened?.takeIf { it.caseId == row.case.id }, state.directory::authorOf, onEvent)
                 }
             }
             state.message?.let {
@@ -92,25 +94,26 @@ fun AdminCaseScreen(state: AdminCaseUiState, onEvent: (AdminCaseEvent) -> Unit, 
 }
 
 @Composable
-private fun AdminCaseCard(row: AdminCaseRow, opened: CaseContent?, onEvent: (AdminCaseEvent) -> Unit) {
+private fun AdminCaseCard(
+    row: AdminCaseRow,
+    opened: CaseContent?,
+    authorOf: (DoctorReply) -> String,
+    onEvent: (AdminCaseEvent) -> Unit,
+) {
     val case = row.case
-    SiagaCard(accent = case.triageLevel.style().foreground) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            TriageChip(case.triageLevel)
-            Text(case.category.label(), style = MaterialTheme.typography.titleMedium)
-        }
+    SiagaCard(accent = case.triageLevel.accent()) {
+        CaseTags(case)
         Text(case.alias, style = MaterialTheme.typography.titleLarge)
         Text(
             "${case.status.label()} · ${formatDateTime(case.createdAtEpochMs)}",
             style = MaterialTheme.typography.bodyMedium,
         )
-        val origin = if (case.createdBy == null) "Data contoh" else listOfNotNull(row.creatorName, row.faskesName).joinToString(" · ")
-        Text(origin, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        MutedText(row.origin)
 
         if (opened != null) {
             HorizontalDivider()
             CaseFindings(case, opened.findings)
-            opened.replies.forEach { ReplyCard(it) }
+            opened.replies.forEach { ReplyCard(it, authorOf(it)) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(onClick = { onEvent(AdminCaseEvent.ContentToggled(case)) }) {

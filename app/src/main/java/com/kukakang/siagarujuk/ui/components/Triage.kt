@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -17,12 +18,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.kukakang.siagarujuk.domain.model.TriageLevel
 import com.kukakang.siagarujuk.ui.theme.TriaseHijauBg
 import com.kukakang.siagarujuk.ui.theme.TriaseHijauFg
@@ -45,10 +47,17 @@ fun TriageLevel.style(): TriageStyle = when (this) {
     TriageLevel.HIJAU -> TriageStyle(TriaseHijauBg, TriaseHijauFg, "STABIL", "✓")
 }
 
+/** Warna garis kartu; versi terang dipakai pada tema gelap agar tetap terlihat. */
+@Composable
+fun TriageLevel.accent(): Color =
+    if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) style().background else style().foreground
+
 /** Ikon triase berbentuk lingkaran berisi simbol; punya contentDescription. */
 @Composable
 fun TriageIcon(level: TriageLevel, modifier: Modifier = Modifier, size: Int = 40) {
     val style = level.style()
+    // Mengikuti lingkaran, bukan ukuran huruf perangkat, agar simbol tidak terpotong.
+    val glyphSize = with(LocalDensity.current) { (size / 2).dp.toSp() }
     Box(
         modifier = modifier
             .size(size.dp)
@@ -61,7 +70,8 @@ fun TriageIcon(level: TriageLevel, modifier: Modifier = Modifier, size: Int = 40
                     text = style.glyph,
                     color = style.background,
                     fontWeight = FontWeight.Bold,
-                    fontSize = (size / 2).sp,
+                    fontSize = glyphSize,
+                    lineHeight = glyphSize,
                 )
             }
         }
@@ -69,13 +79,13 @@ fun TriageIcon(level: TriageLevel, modifier: Modifier = Modifier, size: Int = 40
 }
 
 /**
- * Kartu triase hidup di atas formulir. Lencana "Data belum lengkap" ditampilkan di samping
- * level bila ada isian wajib kosong; level triase sendiri tidak diubah.
+ * Kartu triase hidup di atas formulir, tidak ikut tergulir sehingga dibuat ringkas. Lencana
+ * "Data belum lengkap" muncul bila ada isian wajib kosong; level triase sendiri tidak diubah.
  */
 @Composable
 fun TriageCard(
     level: TriageLevel,
-    missingFieldLabels: List<String>,
+    isDataIncomplete: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val style = level.style()
@@ -87,29 +97,28 @@ fun TriageCard(
             .fillMaxWidth()
             .testTag("triage_card"),
     ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                TriageIcon(level)
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Triase (simulasi)", style = MaterialTheme.typography.labelMedium)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+        ) {
+            TriageIcon(level)
+            // Turun baris sendiri pada ukuran huruf besar.
+            FlowRow(
+                horizontalArrangement = Arrangement.SpaceBetween,
+                itemVerticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f),
+            ) {
+                Column {
                     Text(
                         text = style.label,
                         style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
                         modifier = Modifier.testTag("triage_label"),
                     )
-                    Text(level.name, style = MaterialTheme.typography.labelMedium)
+                    Text("${level.name} · simulasi", style = MaterialTheme.typography.labelMedium)
                 }
-                // Lencana di samping level: penanda data, BUKAN bagian dari level triase.
-                if (missingFieldLabels.isNotEmpty()) {
-                    IncompleteBadge(color = style.foreground)
-                }
-            }
-            if (missingFieldLabels.isNotEmpty()) {
-                Text(
-                    text = "Belum diisi: " + missingFieldLabels.joinToString(", "),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                // Penanda data, BUKAN bagian dari level triase.
+                if (isDataIncomplete) IncompleteBadge(color = style.foreground)
             }
         }
     }

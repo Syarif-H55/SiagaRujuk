@@ -18,12 +18,30 @@ enum class FieldKind {
 /** Satu pilihan untuk [FieldKind.CHOICE]. [value] null = "belum dipilih". */
 data class ChoiceOption(val value: String?, val label: String)
 
+/** Bagian formulir, sesuai urutan tampil. */
+enum class FormSection { PASIEN, TANDA_VITAL, GEJALA }
+
 data class FormField(
     val key: String,
     val label: String,
     val kind: FieldKind,
     val options: List<ChoiceOption> = emptyList(),
+) {
+    val section: FormSection
+        get() = when (key) {
+            in PATIENT_KEYS -> FormSection.PASIEN
+            in VITAL_KEYS -> FormSection.TANDA_VITAL
+            else -> FormSection.GEJALA
+        }
+}
+
+/** Waktu kejadian, cara kejadian, dan riwayat. */
+private val PATIENT_KEYS = setOf(
+    CaseFormFields.KEY_LKW_TIME, CaseFormFields.KEY_LKW_PREVIOUS_DAY, "onsetMinutes", "mechanism",
+    "highEnergyMechanism", "gestationalAgeWeeks", "knownCardiacHistory", "knownDiabetes", "knownHypertension",
 )
+
+private val VITAL_KEYS = setOf("gcs", "sbp", "dbp", "hr", "rr", "spo2", "tempC", "glucoseMgDl", "consciousness")
 
 /** Definisi isian per kategori (label Bahasa Indonesia). Kunci = kunci di AssessmentFieldCodec. */
 object CaseFormFields {

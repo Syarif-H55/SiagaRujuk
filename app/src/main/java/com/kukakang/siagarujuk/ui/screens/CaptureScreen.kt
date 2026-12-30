@@ -8,9 +8,9 @@ import android.graphics.Bitmap
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
+import androidx.camera.video.FallbackStrategy
 import androidx.camera.video.FileOutputOptions
 import androidx.camera.video.Quality
-import androidx.camera.video.FallbackStrategy
 import androidx.camera.video.QualitySelector
 import androidx.camera.video.Recording
 import androidx.camera.video.VideoRecordEvent
@@ -26,10 +26,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,20 +45,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.kukakang.siagarujuk.R
 import com.kukakang.siagarujuk.domain.model.AttachmentType
 import com.kukakang.siagarujuk.ui.components.PrimaryButton
 import com.kukakang.siagarujuk.ui.components.SecondaryButton
+import com.kukakang.siagarujuk.ui.components.SiagaCard
 import com.kukakang.siagarujuk.ui.components.SiagaTopBar
 import com.kukakang.siagarujuk.util.PermissionHandler
 import com.kukakang.siagarujuk.util.PhotoCompressor
@@ -155,11 +161,13 @@ fun CaptureUnavailablePanel(
             .verticalScroll(rememberScrollState())
             .testTag("capture_unavailable"),
     ) {
-        Text(reason, style = MaterialTheme.typography.titleMedium)
-        Text(
-            "Data kasus tidak terpengaruh dan tetap dikirim tanpa lampiran ini.",
-            style = MaterialTheme.typography.bodyLarge,
-        )
+        SiagaCard {
+            Text(reason, style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Data kasus tidak terpengaruh dan tetap dikirim tanpa lampiran ini.",
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
         if (type == AttachmentType.FOTO) {
             PrimaryButton("Kembali tanpa foto", exits.onBack)
         } else {
@@ -247,7 +255,7 @@ private fun CameraPanel(
                 .weight(1f)
                 .fillMaxWidth()
                 // Pratinjau mengisi area dan bisa meluber menutupi hitung mundur.
-                .clipToBounds()
+                .clip(RoundedCornerShape(16.dp))
                 .testTag("camera_preview"),
         )
         if (isClip) Countdown(state)
@@ -360,10 +368,22 @@ private fun VoicePanel(state: CaptureUiState, onEvent: (CaptureEvent) -> Unit) {
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Text(
-                if (busy) "Sedang merekam. Sebutkan kondisi pasien." else "Tekan tombol untuk mulai merekam suara.",
-                style = MaterialTheme.typography.bodyLarge,
-            )
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_mic),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(96.dp),
+                )
+                Text(
+                    if (busy) "Sedang merekam. Sebutkan kondisi pasien." else "Tekan tombol untuk mulai merekam suara.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
         Countdown(state)
         ErrorText(state.error)
@@ -424,7 +444,8 @@ private fun Countdown(state: CaptureUiState) {
     Text(
         text = "Sisa waktu ${formatCountdown(state.remainingMs)}",
         style = MaterialTheme.typography.headlineSmall,
-        modifier = Modifier.testTag("countdown"),
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().testTag("countdown"),
     )
 }
 

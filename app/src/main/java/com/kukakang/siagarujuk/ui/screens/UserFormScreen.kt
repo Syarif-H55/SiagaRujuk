@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -33,6 +32,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.kukakang.siagarujuk.domain.model.UserRole
+import com.kukakang.siagarujuk.ui.components.BottomActions
 import com.kukakang.siagarujuk.ui.components.PrimaryButton
 import com.kukakang.siagarujuk.ui.components.SectionTitle
 import com.kukakang.siagarujuk.ui.components.SiagaTopBar
@@ -55,10 +55,7 @@ fun UserFormScreen(
     Scaffold(
         topBar = { SiagaTopBar(if (state.isNew) "Tambah pengguna" else "Ubah pengguna", onBack) },
         bottomBar = {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.navigationBarsPadding().padding(16.dp),
-            ) {
+            BottomActions {
                 // Isian yang salah bisa berada di luar layar.
                 val notice = state.message ?: "Periksa isian yang ditandai merah".takeIf { state.hasErrors }
                 notice?.let {

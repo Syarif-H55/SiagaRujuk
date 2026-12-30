@@ -2,6 +2,7 @@ package com.kukakang.siagarujuk.ui.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,10 +14,12 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -33,6 +36,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kukakang.siagarujuk.R
@@ -43,13 +48,20 @@ fun SiagaCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     accent: Color? = null,
+    /** Garis tepi tebal berwarna [accent], untuk kasus paling gawat. */
+    emphasized: Boolean = false,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = RoundedCornerShape(16.dp)
-    val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-    val border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    val colors = CardDefaults.cardColors(containerColor = containerColor)
+    val border = if (emphasized && accent != null) {
+        BorderStroke(2.dp, accent)
+    } else {
+        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    }
     val body: @Composable ColumnScope.() -> Unit = {
-        Row(modifier = Modifier.height(IntrinsicSize.Min)) {
+        Row(modifier = if (accent != null) Modifier.height(IntrinsicSize.Min) else Modifier) {
             if (accent != null) Box(Modifier.width(6.dp).fillMaxHeight().background(accent))
             Column(
                 modifier = Modifier.weight(1f).padding(16.dp),
@@ -62,6 +74,40 @@ fun SiagaCard(
         Card(modifier.fillMaxWidth(), shape, colors, border = border, content = body)
     } else {
         Card(onClick, modifier.fillMaxWidth(), shape = shape, colors = colors, border = border, content = body)
+    }
+}
+
+/** Kartu isi dengan judul bagian. */
+@Composable
+fun SectionCard(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    SiagaCard(modifier) {
+        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        content()
+    }
+}
+
+/** Bilah tombol tetap di bawah layar, aman dari navigasi sistem. */
+@Composable
+fun BottomActions(content: @Composable ColumnScope.() -> Unit) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
+            content = content,
+        )
+    }
+}
+
+/** Ikon dalam lingkaran; hiasan di samping teks, jadi tanpa deskripsi. */
+@Composable
+fun CircleIcon(@DrawableRes icon: Int) {
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = Modifier.size(48.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) { Icon(painterResource(icon), contentDescription = null) }
     }
 }
 

@@ -27,7 +27,7 @@ data class CaseFilter(
     val showArchived: Boolean = false,
 )
 
-data class AdminCaseRow(val case: ConsultationCase, val creatorName: String?, val faskesName: String?) {
+data class AdminCaseRow(val case: ConsultationCase, val origin: String) {
     val canArchive: Boolean get() = case.status == CaseStatus.DIBALAS
 }
 
@@ -39,6 +39,7 @@ data class AdminCaseUiState(
     val filter: CaseFilter = CaseFilter(),
     val rows: List<AdminCaseRow> = emptyList(),
     val opened: CaseContent? = null,
+    val directory: Directory = Directory(),
     val message: String? = null,
 )
 
@@ -62,17 +63,17 @@ class AdminCaseViewModel(
     init {
         viewModelScope.launch {
             combine(
-                repository.observeCases(), accounts.observeUsers(), accounts.observeFaskes(), filter,
-            ) { cases, users, faskes, filter ->
-                val userNames = users.associate { it.id to it.name }
-                val faskesNames = faskes.associate { it.id to it.name }
-                cases
+                repository.observeCases(), accounts.observeDirectory(), filter,
+            ) { cases, directory, filter ->
+                directory to cases
                     .filter { it.archived == filter.showArchived }
                     .filter { filter.triage == null || it.triageLevel == filter.triage }
                     .filter { filter.status == null || it.status == filter.status }
                     .filter { it.alias.contains(filter.query.trim(), ignoreCase = true) }
-                    .map { AdminCaseRow(it, userNames[it.createdBy], faskesNames[it.faskesId]) }
-            }.collect { rows -> _uiState.update { it.copy(isLoading = false, rows = rows) } }
+                    .map { AdminCaseRow(it, directory.originOf(it)) }
+            }.collect { (directory, rows) ->
+                _uiState.update { it.copy(isLoading = false, rows = rows, directory = directory) }
+            }
         }
     }
 

@@ -170,7 +170,7 @@ class AdminViewModelsTest {
         val home = CaseListViewModel(cases, network, flowOf(true)) {}
         val inbox = DoctorInboxViewModel(cases, network, flowOf(0L))
         val before = requireNotNull(cases.getCase("A"))
-        assertEquals("Petugas Demo", vm.uiState.value.rows.first().creatorName)
+        assertEquals("Petugas Demo · Puskesmas Contoh Satu", vm.uiState.value.rows.first().origin)
 
         vm.onEvent(AdminCaseEvent.ArchiveChanged(requireNotNull(cases.getCase("B")), true))
         assertTrue(logs.isEmpty())
