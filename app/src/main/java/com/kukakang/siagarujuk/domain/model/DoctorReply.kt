@@ -14,4 +14,6 @@ data class DoctorReply(
     val decision: DoctorDecision,
     val advice: String,
     val createdAtEpochMs: Long,
+    /** ID Pegawai dokter; null = balasan simulasi. */
+    val doctorId: String? = null,
 )

@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import com.kukakang.siagarujuk.domain.model.CaseStatus
 import com.kukakang.siagarujuk.domain.model.EmergencyCategory
 import com.kukakang.siagarujuk.domain.model.SyncState
+import com.kukakang.siagarujuk.domain.model.UserRole
 
 fun EmergencyCategory.label(): String = when (this) {
     EmergencyCategory.STROKE -> "Stroke"
@@ -38,6 +39,12 @@ fun SyncState.label(): String = when (this) {
     SyncState.MENGIRIM -> "Mengirim…"
     SyncState.BERHASIL -> "Berhasil terkirim"
     SyncState.GAGAL -> "Gagal, akan dicoba lagi"
+}
+
+fun UserRole.label(): String = when (this) {
+    UserRole.PETUGAS -> "Petugas"
+    UserRole.DOKTER -> "Dokter"
+    UserRole.ADMIN -> "Admin"
 }
 
 /** Banner tetap: data simulasi. */

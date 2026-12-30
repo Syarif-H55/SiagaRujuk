@@ -31,7 +31,7 @@ class SettingsScreenTest {
         var state by mutableStateOf(SettingsUiState(prefs = UserPrefs(null, false, 2, true)))
         val events = mutableListOf<SettingsEvent>()
         composeRule.setContent {
-            SiagaRujukTheme { SettingsScreen(state, { events += it }, onChangeRole = {}, onBack = {}) }
+            SiagaRujukTheme { SettingsScreen(state, { events += it }, onBack = {}) }
         }
         composeRule.onNodeWithText("3 menit").performClick()
         composeRule.onNodeWithText("Offline").performClick()

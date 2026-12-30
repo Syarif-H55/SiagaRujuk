@@ -13,6 +13,7 @@ import com.kukakang.siagarujuk.domain.model.ConsultationCase
 import com.kukakang.siagarujuk.domain.model.EmergencyCategory
 import com.kukakang.siagarujuk.domain.model.SyncState
 import com.kukakang.siagarujuk.domain.model.TriageLevel
+import com.kukakang.siagarujuk.domain.model.UserAccount
 import com.kukakang.siagarujuk.domain.repository.ConsultationRepository
 import java.time.Clock
 import java.time.LocalDateTime
@@ -74,6 +75,8 @@ class CaseFormViewModel(
     private val repository: ConsultationRepository,
     private val clock: Clock = Clock.systemDefaultZone(),
     private val requestSync: () -> Unit = {},
+    private val currentUser: suspend () -> UserAccount? = { null },
+    private val onCreated: suspend (ConsultationCase) -> Unit = {},
     newId: () -> String = { UUID.randomUUID().toString() },
 ) : ViewModel() {
 
@@ -115,6 +118,7 @@ class CaseFormViewModel(
         _uiState.value = state.copy(isSaving = true, saveError = null)
 
         viewModelScope.launch {
+            val author = currentUser()
             val case = ConsultationCase(
                 id = caseId,
                 alias = state.alias.trim().ifEmpty { DEFAULT_ALIAS },
@@ -124,10 +128,13 @@ class CaseFormViewModel(
                 status = CaseStatus.ANTRE,
                 syncState = SyncState.MENUNGGU,
                 createdAtEpochMs = clock.millis(),
+                createdBy = author?.id,
+                faskesId = author?.faskesId,
             )
             try {
                 repository.saveCaseWithFields(case, assessment.toFieldMap())
                 requestSync()
+                onCreated(case)
                 _uiState.update { it.copy(isSaving = false, savedCaseId = case.id) }
             } catch (e: CancellationException) {
                 throw e
@@ -191,8 +198,15 @@ class CaseFormViewModel(
             category: EmergencyCategory,
             repository: ConsultationRepository,
             requestSync: () -> Unit,
+            currentUser: suspend () -> UserAccount?,
+            onCreated: suspend (ConsultationCase) -> Unit,
         ): ViewModelProvider.Factory = viewModelFactory {
-            initializer { CaseFormViewModel(category, repository, requestSync = requestSync) }
+            initializer {
+                CaseFormViewModel(
+                    category, repository,
+                    requestSync = requestSync, currentUser = currentUser, onCreated = onCreated,
+                )
+            }
         }
     }
 }

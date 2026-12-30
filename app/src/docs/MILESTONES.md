@@ -76,5 +76,46 @@ Tips hemat kuota: mulai dengan plan mode, jangan membaca seluruh repo, sebutkan 
 - Perbarui lembar kerja (link repo, centang akhir) dan samakan prototype Figma PAIM.
 - **Selesai bila:** semua kotak 2.2 ☑ atau diberi alasan tertulis.
 
+## Pengembangan lanjutan (disepakati 30 Des 2026, tenggat 2 Jan 2027)
+Tujuannya melengkapi fitur (login, kelola data oleh admin, log aktivitas) dan memperbarui tampilan. Semua cakupan di bawah dikerjakan tanpa dipangkas. Keputusan M7 "kode final, tanpa fitur baru" tidak berlaku lagi.
+
+| Milestone | Target |
+| --- | --- |
+| M8 | 30 Des |
+| M9 | 31 Des |
+| M10 | 31 Des – 1 Jan |
+| M11 | 1 Jan, pengumpulan 2 Jan |
+
+## M8 — Akun, login, dan data induk
+- Model `UserAccount`, `Faskes`, `ActivityLog`; `UserRole.ADMIN`; tabel `user_account`, `faskes`, `activity_log` (database v3).
+- `AccountRepository` + dua implementasi, `PasswordHasher` (hash + salt), `LoginUseCase`.
+- `LoginScreen` menggantikan `RoleSelectScreen`. Sesi tersimpan di DataStore, tombol "Keluar" di Pengaturan.
+- Kasus mencatat `createdBy` dan `faskesId`; balasan mencatat `doctorId`.
+- Akun dan faskes demo dibuat otomatis saat database masih kosong. Log mencatat masuk, keluar, kasus dibuat, dan balasan dokter.
+- **Selesai bila:** ketiga peran bisa masuk, sesi bertahan setelah aplikasi ditutup, akun nonaktif ditolak, dan test login, hash, serta repository hijau.
+- **Status: selesai 30 Des 2026** (140 unit test dan 31 test emulator hijau). `AdminDashboardScreen` masih kosong sampai M9, dan data uji masih dimuat dari Pengaturan.
+- **Keputusan M8:**
+  - Skema berubah dengan migrasi destruktif: data uji lama di emulator terhapus.
+  - Balasan simulasi hanya berjalan saat petugas sedang masuk. Dengan begitu, data contoh yang dimuat admin tidak terjawab sebelum dokter sempat masuk.
+  - Notifikasi hanya membuka kasus bila perannya sama dengan pengguna yang masuk. Peran tidak lagi berganti otomatis saat notifikasi diketuk.
+  - Pesan gagal masuk tidak menyebut bagian mana yang salah: "ID Pegawai atau password salah".
+
+## M9 — Admin
+- Dasar tema baru (warna, tipografi, ikon, komponen bersama) dibuat lebih dulu, supaya layar admin tidak dikerjakan dua kali.
+- `AdminDashboardScreen`, `UserManagementScreen`, `UserFormScreen`, `FaskesManagementScreen`, `AdminCaseScreen`, `ActivityLogScreen`.
+- "Muat data contoh" dan "Hapus semua data uji" pindah dari Pengaturan ke dasbor admin. Hapus data uji tidak menghapus akun, faskes, dan log.
+- Kasus yang diarsipkan hilang dari beranda dan kotak masuk, tetapi bisa dipulihkan. Hanya kasus DIBALAS yang bisa diarsipkan.
+- **Selesai bila:** semua alur kelola data jalan, admin aktif terakhir terlindungi, tiap perubahan tercatat di log, dan test ViewModel admin hijau.
+
+## M10 — Pembaruan tampilan petugas dan dokter
+- Terapkan tema baru ke semua layar, termasuk kamera dan rantai kontak (lihat `UI_AND_SEED.md`).
+- Beranda dan kotak masuk: ringkasan jumlah, saringan, garis warna triase. Formulir: bagian terpisah dan kartu triase tetap di atas. Detail kasus: linimasa status.
+- **Selesai bila:** semua layar memakai komponen yang sama, UI test hijau, dan terbaca pada ukuran huruf besar.
+
+## M11 — Uji akhir dan pengumpulan
+- Semua test, uji manual ketiga peran, uji tanpa jaringan, uji izin ditolak.
+- Perbarui README, hapus catatan "belum diimplementasikan" di lembar kerja, samakan `.docx`, ambil tangkapan layar, buat prototype Figma, isi link repo dan identitas tim.
+- **Selesai bila:** dokumen sama dengan kode dan semua bahan pengumpulan lengkap.
+
 ## Hal yang dibuat terakhir (jangan sebelum M6)
 Ekspor ringkasan lanjutan, animasi tambahan, dan ikon/branding.

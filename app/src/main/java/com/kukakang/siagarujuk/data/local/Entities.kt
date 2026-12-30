@@ -32,6 +32,9 @@ data class ConsultationEntity(
     val status: CaseStatus,
     val syncState: SyncState,
     val createdAtEpochMs: Long,
+    val createdBy: String?,
+    val faskesId: String?,
+    val archived: Boolean,
 )
 
 /** Kasus beserta seluruh lampirannya (relasi 1-n ke tabel `attachment`). */
@@ -101,6 +104,7 @@ data class DoctorReplyEntity(
     val decision: DoctorDecision,
     val advice: String,
     val createdAtEpochMs: Long,
+    val doctorId: String?,
 )
 
 @Entity(

@@ -29,12 +29,12 @@ class DoctorReplyFetcher(
     private val repository: ConsultationRepository,
     private val remote: RemoteConsultationService,
     private val notifier: SyncNotifier,
-    /** Selama dokter sungguhan (peran Dokter) aktif, balasan simulasi tidak boleh mendahului. */
+    /** Balasan simulasi hanya berjalan saat petugas sedang masuk, agar tidak mendahului dokter. */
     private val isPaused: suspend () -> Boolean = { false },
 ) {
     /** @return false bila perlu dicoba lagi. */
     suspend fun fetch(caseId: String): Boolean {
-        // Dijadwalkan lagi saat peran kembali ke Petugas.
+        // Dijadwalkan lagi saat petugas masuk.
         if (isPaused()) return true
         val case = repository.getCase(caseId)?.takeIf { it.isAwaitingReply } ?: return true
         return when (val result = remote.requestReply(case, repository.getAssessmentFields(caseId))) {

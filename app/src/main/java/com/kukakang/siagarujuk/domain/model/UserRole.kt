@@ -4,4 +4,5 @@ package com.kukakang.siagarujuk.domain.model
 enum class UserRole {
     PETUGAS,
     DOKTER,
+    ADMIN,
 }

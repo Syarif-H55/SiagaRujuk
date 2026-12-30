@@ -2,12 +2,14 @@ package com.kukakang.siagarujuk
 
 import android.app.Application
 import android.content.Context
+import android.util.Log
 import androidx.room.Room
 import androidx.work.Configuration
 import androidx.work.DelegatingWorkerFactory
 import androidx.work.ExistingWorkPolicy
 import androidx.work.WorkManager
 import androidx.work.await
+import com.kukakang.siagarujuk.data.DemoAccounts
 import com.kukakang.siagarujuk.data.TestDataManager
 import com.kukakang.siagarujuk.data.local.AppAttachmentStorage
 import com.kukakang.siagarujuk.data.local.AppDatabase
@@ -15,23 +17,33 @@ import com.kukakang.siagarujuk.data.prefs.UserPrefsDataStore
 import com.kukakang.siagarujuk.data.remote.ModeAwareRemoteConsultationService
 import com.kukakang.siagarujuk.data.remote.NetworkMode
 import com.kukakang.siagarujuk.data.remote.toStatus
+import com.kukakang.siagarujuk.data.repository.RoomAccountRepository
 import com.kukakang.siagarujuk.data.repository.RoomConsultationRepository
 import com.kukakang.siagarujuk.domain.channel.ChannelResult
 import com.kukakang.siagarujuk.domain.channel.TextNoteChannel
 import com.kukakang.siagarujuk.domain.channel.VideoCallChannel
 import com.kukakang.siagarujuk.domain.channel.VideoClipChannel
 import com.kukakang.siagarujuk.domain.channel.VoiceNoteChannel
+import com.kukakang.siagarujuk.domain.model.ActivityLog
 import com.kukakang.siagarujuk.domain.model.AttachmentType
+import com.kukakang.siagarujuk.domain.model.ConsultationCase
+import com.kukakang.siagarujuk.domain.model.LogAction
 import com.kukakang.siagarujuk.domain.model.NetworkCondition
 import com.kukakang.siagarujuk.domain.model.NetworkStatus
+import com.kukakang.siagarujuk.domain.model.UserAccount
 import com.kukakang.siagarujuk.domain.model.UserRole
 import com.kukakang.siagarujuk.domain.model.worstNetwork
+import com.kukakang.siagarujuk.domain.repository.AccountRepository
 import com.kukakang.siagarujuk.domain.repository.AttachmentStorage
 import com.kukakang.siagarujuk.domain.repository.ConsultationRepository
 import com.kukakang.siagarujuk.domain.usecase.ContactChainUseCase
+import com.kukakang.siagarujuk.domain.usecase.LoginResult
+import com.kukakang.siagarujuk.domain.usecase.LoginUseCase
 import com.kukakang.siagarujuk.notification.NotificationHelper
 import com.kukakang.siagarujuk.util.NetworkMonitor
+import com.kukakang.siagarujuk.util.PasswordHasher
 import com.kukakang.siagarujuk.viewmodel.SettingsActions
+import com.kukakang.siagarujuk.viewmodel.UserProfile
 import com.kukakang.siagarujuk.worker.CaseSyncer
 import com.kukakang.siagarujuk.worker.DoctorReplyFetcher
 import com.kukakang.siagarujuk.worker.DoctorReplySender
@@ -40,18 +52,32 @@ import com.kukakang.siagarujuk.worker.DoctorReplyWorkerFactory
 import com.kukakang.siagarujuk.worker.SyncWorker
 import com.kukakang.siagarujuk.worker.SyncWorkerFactory
 import com.kukakang.siagarujuk.worker.isAwaitingReply
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
+/** Status masuk pengguna. */
+sealed interface SessionState {
+    data object Loading : SessionState
+    data object LoggedOut : SessionState
+    data class LoggedIn(val user: UserAccount) : SessionState
+}
+
 /** DI manual: satu instance dependensi untuk seluruh aplikasi. */
-class AppContainer(private val context: Context) {
+class AppContainer(private val context: Context, private val appScope: CoroutineScope) {
 
     private val database: AppDatabase = Room
         .databaseBuilder(context, AppDatabase::class.java, AppDatabase.NAME)
@@ -62,7 +88,38 @@ class AppContainer(private val context: Context) {
     val consultationRepository: ConsultationRepository =
         RoomConsultationRepository(database.consultationDao())
 
+    val accountRepository: AccountRepository = RoomAccountRepository(database.accountDao())
+
     val userPrefs: UserPrefsDataStore = UserPrefsDataStore(context)
+
+    private val passwordHasher = PasswordHasher()
+
+    private val checkLogin = LoginUseCase(accountRepository, passwordHasher)
+
+    /** Akun demo harus siap sebelum login pertama diperiksa. */
+    private val demoAccountsReady = appScope.async(start = CoroutineStart.LAZY) {
+        DemoAccounts.seedIfEmpty(accountRepository, passwordHasher, System.currentTimeMillis())
+    }
+
+    /** Mengikuti database: akun yang dinonaktifkan langsung keluar. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val session: Flow<SessionState> = userPrefs.prefs.map { it.userId }.distinctUntilChanged().flatMapLatest { id ->
+        if (id == null) {
+            flowOf(SessionState.LoggedOut)
+        } else {
+            accountRepository.observeUser(id).map { user ->
+                if (user != null && user.active) SessionState.LoggedIn(user) else SessionState.LoggedOut
+            }
+        }
+    }.distinctUntilChanged()
+
+    val profile: Flow<UserProfile?> = combine(session, accountRepository.observeFaskes()) { session, faskes ->
+        (session as? SessionState.LoggedIn)?.user?.let { user ->
+            UserProfile(user, faskes.firstOrNull { it.id == user.faskesId }?.name)
+        }
+    }
+
+    suspend fun currentUser(): UserAccount? = (session.first() as? SessionState.LoggedIn)?.user
 
     private val networkMonitor: NetworkMonitor = NetworkMonitor(context)
 
@@ -74,7 +131,10 @@ class AppContainer(private val context: Context) {
 
     private val notifications = NotificationHelper(context)
 
-    private suspend fun isDoctorActive() = userPrefs.prefs.first().role == UserRole.DOKTER
+    private suspend fun isDoctorActive() = currentUser()?.role == UserRole.DOKTER
+
+    /** Balasan simulasi hanya berjalan saat petugas masuk, agar tidak mendahului dokter. */
+    private suspend fun isReplyPaused() = currentUser()?.role != UserRole.PETUGAS
 
     val caseSyncer: CaseSyncer = CaseSyncer(
         repository = consultationRepository,
@@ -85,7 +145,7 @@ class AppContainer(private val context: Context) {
     )
 
     val replyFetcher: DoctorReplyFetcher =
-        DoctorReplyFetcher(consultationRepository, remote, notifications, isPaused = ::isDoctorActive)
+        DoctorReplyFetcher(consultationRepository, remote, notifications, isPaused = ::isReplyPaused)
 
     val replySender: DoctorReplySender = DoctorReplySender(
         repository = consultationRepository,
@@ -93,6 +153,8 @@ class AppContainer(private val context: Context) {
         notifier = notifications,
         isOffline = { networkCondition.first().status == NetworkStatus.OFFLINE },
         cancelSimulatedReply = { DoctorReplyWorker.cancel(context, it) },
+        currentDoctorId = { currentUser()?.id },
+        onSent = { log(LogAction.BALASAN_DIKIRIM, it.alias) },
     )
 
     val attachmentStorage: AttachmentStorage = AppAttachmentStorage(context)
@@ -127,22 +189,52 @@ class AppContainer(private val context: Context) {
         setNetworkMode = ::changeNetworkMode,
         loadSamples = testData::loadSamples,
         deleteAll = testData::deleteAll,
+        logout = ::logout,
     )
 
-    /**
-     * Ganti peran aktif. Balasan simulasi dijeda selama peran Dokter dan dijadwalkan lagi saat
-     * kembali ke Petugas. [announceWaiting] = ringkas kasus yang sudah menunggu dalam satu notifikasi.
-     */
-    suspend fun changeRole(role: UserRole, announceWaiting: Boolean = true) {
-        val changed = userPrefs.prefs.first().role != role
-        userPrefs.setRole(role)
-        if (role == UserRole.DOKTER) {
-            DoctorReplyWorker.cancelAll(context)
-            val waiting = consultationRepository.observeCases().first().count { it.isAwaitingReply }
-            if (changed && announceWaiting && waiting > 0) notifications.casesWaiting(waiting)
-        } else {
-            notifications.clearCasesWaiting()
-            scheduleReplies(ExistingWorkPolicy.KEEP)
+    suspend fun prepareDemoAccounts() = demoAccountsReady.await()
+
+    /** Periksa akun lalu mulai sesi; layar berpindah lewat [session]. */
+    suspend fun login(userId: String, password: String): LoginResult {
+        prepareDemoAccounts()
+        val result = checkLogin(userId, password)
+        if (result is LoginResult.Success) startSession(result.user)
+        return result
+    }
+
+    /** Untuk dokter, kasus yang sudah menunggu diringkas dalam satu notifikasi. */
+    private suspend fun startSession(user: UserAccount) {
+        userPrefs.setUserId(user.id)
+        log(LogAction.MASUK, actorId = user.id)
+        when (user.role) {
+            UserRole.PETUGAS -> scheduleReplies(ExistingWorkPolicy.KEEP)
+            UserRole.DOKTER -> {
+                val waiting = consultationRepository.observeCases().first().count { it.isAwaitingReply }
+                if (waiting > 0) notifications.casesWaiting(waiting)
+            }
+            UserRole.ADMIN -> Unit
+        }
+    }
+
+    private suspend fun logout() {
+        log(LogAction.KELUAR)
+        userPrefs.setUserId(null)
+        DoctorReplyWorker.cancelAll(context)
+        // Notifikasi milik akun ini tidak boleh tersisa untuk pengguna berikutnya.
+        notifications.clearAll()
+    }
+
+    suspend fun logCaseCreated(case: ConsultationCase) = log(LogAction.KASUS_DIBUAT, case.alias)
+
+    /** Log hanya pelengkap: kegagalannya tidak boleh menggagalkan tindakan utama. */
+    private suspend fun log(action: LogAction, detail: String = "", actorId: String? = null) {
+        try {
+            val actor = actorId ?: currentUser()?.id ?: return
+            accountRepository.addLog(ActivityLog(System.currentTimeMillis(), actor, action, detail))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("SiagaRujuk", "Log aktivitas gagal disimpan", e)
         }
     }
 
@@ -161,7 +253,7 @@ class AppContainer(private val context: Context) {
             .forEach { scheduleReply(it.id, policy) }
 
     private suspend fun scheduleReply(caseId: String, policy: ExistingWorkPolicy) {
-        if (!isDoctorActive()) DoctorReplyWorker.schedule(context, caseId, remote.replyDelayMs(), policy)
+        if (!isReplyPaused()) DoctorReplyWorker.schedule(context, caseId, remote.replyDelayMs(), policy)
     }
 
     /** Tersambung hanya bila mode simulasi Normal DAN jaringan perangkat Online. // SIMULASI */
@@ -207,9 +299,11 @@ class SiagaRujukApplication : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
-        container = AppContainer(this)
+        val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        container = AppContainer(this, appScope)
         SyncWorker.ensureScheduled(this)
-        CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
+        appScope.launch {
+            container.prepareDemoAccounts()
             container.scheduleReplies(ExistingWorkPolicy.KEEP)
         }
     }

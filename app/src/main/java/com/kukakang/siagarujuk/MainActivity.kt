@@ -8,13 +8,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.lifecycleScope
 import com.kukakang.siagarujuk.domain.model.UserRole
 import com.kukakang.siagarujuk.notification.NotificationHelper
 import com.kukakang.siagarujuk.ui.navigation.AppNavHost
 import com.kukakang.siagarujuk.ui.navigation.NotificationTarget
 import com.kukakang.siagarujuk.ui.theme.SiagaRujukTheme
-import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -33,11 +31,7 @@ class MainActivity : ComponentActivity() {
                 AppNavHost(
                     container = container,
                     target = target,
-                    onTargetOpened = { opened ->
-                        target = null
-                        // Kedua peran ada di satu perangkat: peran mengikuti notifikasi yang diketuk.
-                        lifecycleScope.launch { container.changeRole(opened.role, announceWaiting = false) }
-                    },
+                    onTargetOpened = { target = null },
                 )
             }
         }

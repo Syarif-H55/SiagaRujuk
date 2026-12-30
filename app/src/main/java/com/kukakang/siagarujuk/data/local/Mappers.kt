@@ -30,6 +30,9 @@ fun CaseWithAttachments.toDomain(): ConsultationCase = ConsultationCase(
     syncState = consultation.syncState,
     attachmentPath = primaryAttachmentPath(attachments.map { it.toDomain() }),
     createdAtEpochMs = consultation.createdAtEpochMs,
+    createdBy = consultation.createdBy,
+    faskesId = consultation.faskesId,
+    archived = consultation.archived,
 )
 
 /** [ConsultationCase.attachmentPath] sengaja diabaikan: nilainya turunan dari tabel attachment. */
@@ -42,6 +45,9 @@ fun ConsultationCase.toEntity() = ConsultationEntity(
     status = status,
     syncState = syncState,
     createdAtEpochMs = createdAtEpochMs,
+    createdBy = createdBy,
+    faskesId = faskesId,
+    archived = archived,
 )
 
 // --- Attachment ---
@@ -72,6 +78,7 @@ fun DoctorReplyEntity.toDomain() = DoctorReply(
     decision = decision,
     advice = advice,
     createdAtEpochMs = createdAtEpochMs,
+    doctorId = doctorId,
 )
 
 fun DoctorReply.toEntity() = DoctorReplyEntity(
@@ -80,6 +87,7 @@ fun DoctorReply.toEntity() = DoctorReplyEntity(
     decision = decision,
     advice = advice,
     createdAtEpochMs = createdAtEpochMs,
+    doctorId = doctorId,
 )
 
 // --- ContactAttempt (caseId tidak ada di model domain, disuntik saat memetakan) ---

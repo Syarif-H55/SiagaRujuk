@@ -48,11 +48,10 @@ fun DoctorInboxScreen(
     state: DoctorInboxUiState,
     onOpenCase: (caseId: String) -> Unit,
     onOpenSettings: () -> Unit,
-    onBack: () -> Unit,
 ) {
     Scaffold(
         topBar = {
-            SiagaTopBar("Kotak masuk", onBack) {
+            SiagaTopBar("Kotak masuk") {
                 TextButton(onClick = onOpenSettings, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text("Pengaturan")
                 }
@@ -134,7 +133,6 @@ private fun DoctorInboxPreview() {
             ),
             onOpenCase = {},
             onOpenSettings = {},
-            onBack = {},
         )
     }
 }

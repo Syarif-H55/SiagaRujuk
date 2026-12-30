@@ -21,6 +21,7 @@ class SettingsViewModelTest {
 
     private val prefs = MutableStateFlow(UserPrefs(null, false, 2, true))
     private var deletes = 0
+    private var logouts = 0
     private var load: suspend () -> Int = { 10 }
 
     @Before
@@ -37,6 +38,7 @@ class SettingsViewModelTest {
             setNetworkMode = { value -> prefs.update { it.copy(networkMode = value) } },
             loadSamples = { load() },
             deleteAll = { deletes++ },
+            logout = { logouts++ },
         ),
     )
 
@@ -62,6 +64,16 @@ class SettingsViewModelTest {
         vm.onEvent(SettingsEvent.DeleteConfirmed)
         assertEquals(1, deletes)
         assertFalse(vm.uiState.value.showDeleteConfirmation)
+    }
+
+    @Test
+    fun keluar_hanyaSetelahKonfirmasi() {
+        val vm = vm()
+        vm.onEvent(SettingsEvent.LogoutConfirmed)
+        assertEquals(0, logouts)
+        vm.onEvent(SettingsEvent.LogoutRequested)
+        vm.onEvent(SettingsEvent.LogoutConfirmed)
+        assertEquals(1, logouts)
     }
 
     @Test

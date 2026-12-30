@@ -12,7 +12,7 @@ object Routes {
     /** Hasil dari layar rekam: lewati rantai kontak sampai tahap ini (nama ChannelType). */
     const val RESULT_SKIP_TO = "skipTo"
 
-    const val ROLE = "role"
+    const val LOGIN = "login"
     const val HOME = "home"
     const val NEW_CATEGORY = "new/category"
     const val NEW_FORM = "new/form/{$ARG_CATEGORY}"
@@ -22,6 +22,7 @@ object Routes {
     const val DOCTOR_INBOX = "doctor/inbox"
     const val DOCTOR_CASE = "doctor/case/{$ARG_CASE_ID}"
     const val SETTINGS = "settings"
+    const val ADMIN_DASHBOARD = "admin/dashboard"
 
     fun newForm(category: EmergencyCategory) = "new/form/${category.name}"
 

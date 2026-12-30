@@ -44,6 +44,7 @@ class DoctorReplySenderTest {
         notifier = notifier,
         isOffline = { offline },
         cancelSimulatedReply = { log += "batal $it" },
+        currentDoctorId = { "DOK-001" },
         now = { 7 },
     )
 
@@ -53,6 +54,7 @@ class DoctorReplySenderTest {
         assertEquals(CaseStatus.DIBALAS, repo.getCase("1")?.status)
         val reply = repo.getDoctorReplies("1").single()
         assertEquals(DoctorDecision.OBSERVASI to "Pantau GCS", reply.decision to reply.advice)
+        assertEquals("DOK-001", reply.doctorId)
         assertEquals(listOf("batal 1", "notif 1"), log)
     }
 

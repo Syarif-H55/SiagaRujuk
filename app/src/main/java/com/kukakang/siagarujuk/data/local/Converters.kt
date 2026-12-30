@@ -7,8 +7,11 @@ import com.kukakang.siagarujuk.domain.model.CaseStatus
 import com.kukakang.siagarujuk.domain.model.ContactAttemptStatus
 import com.kukakang.siagarujuk.domain.model.DoctorDecision
 import com.kukakang.siagarujuk.domain.model.EmergencyCategory
+import com.kukakang.siagarujuk.domain.model.FaskesType
+import com.kukakang.siagarujuk.domain.model.LogAction
 import com.kukakang.siagarujuk.domain.model.SyncState
 import com.kukakang.siagarujuk.domain.model.TriageLevel
+import com.kukakang.siagarujuk.domain.model.UserRole
 
 /** Mengubah enum domain ⇄ String untuk disimpan Room. */
 class Converters {
@@ -35,4 +38,13 @@ class Converters {
 
     @TypeConverter fun contactStatusToString(v: ContactAttemptStatus): String = v.name
     @TypeConverter fun stringToContactStatus(v: String): ContactAttemptStatus = ContactAttemptStatus.valueOf(v)
+
+    @TypeConverter fun userRoleToString(v: UserRole): String = v.name
+    @TypeConverter fun stringToUserRole(v: String): UserRole = UserRole.valueOf(v)
+
+    @TypeConverter fun faskesTypeToString(v: FaskesType): String = v.name
+    @TypeConverter fun stringToFaskesType(v: String): FaskesType = FaskesType.valueOf(v)
+
+    @TypeConverter fun logActionToString(v: LogAction): String = v.name
+    @TypeConverter fun stringToLogAction(v: String): LogAction = LogAction.valueOf(v)
 }

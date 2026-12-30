@@ -6,6 +6,7 @@ Aplikasi Android (Kotlin + Jetpack Compose) untuk konsultasi gawat darurat antar
 
 ## Fitur
 
+- Login dengan ID Pegawai dan password untuk tiga peran: petugas, dokter, dan admin (layar kelola data admin masih dikerjakan).
 - Formulir per kategori (stroke, nyeri dada, trauma, ibu & bayi) dengan triase MERAH/KUNING/HIJAU yang dihitung langsung.
 - Antrean kirim offline-first: data kasus dikirim dulu, lampiran menyusul, yang gagal diulang otomatis.
 - Rantai kontak: video call (simulasi) → klip video → voice note → catatan teks.
@@ -27,12 +28,14 @@ Sebelum `connectedAndroidTest`, pastikan layar emulator menyala dan tidak terkun
 
 ## Cara demo
 
-**Alur dokter.** Urutannya penting: selama peran Dokter aktif, balasan otomatis dijeda, sehingga kasus contoh tidak keburu terjawab.
+Akun demo tertera di layar masuk; ketuk untuk mengisi otomatis: `PTG-001` / `petugas123`, `DOK-001` / `dokter123`, `ADM-001` / `admin123`.
 
-1. Pilih peran **Dokter Rujukan** lebih dulu. Bila sedang sebagai petugas: **Pengaturan → Ganti peran**.
+**Alur dokter.** Urutannya penting: balasan otomatis hanya berjalan saat petugas sedang masuk, jadi muat data contoh dari akun admin atau dokter agar kasusnya tidak keburu terjawab.
+
+1. Masuk sebagai **dokter**. Bila akun lain sedang aktif: **Pengaturan → Keluar**.
 2. Buka **Pengaturan → Muat data contoh** untuk memuat 10 kasus fiktif.
 3. Kembali ke kotak masuk, buka kasus teratas, isi saran dan keputusan, lalu kirim balasan.
-4. **Pengaturan → Ganti peran → Petugas Puskesmas**, lalu buka kasus yang sama untuk melihat balasannya (gulir bila perlu). Kasus yang belum dijawab akan dibalas otomatis setelah sekitar 10–30 detik.
+4. **Pengaturan → Keluar**, masuk sebagai **petugas**, lalu buka kasus yang sama untuk melihat balasannya (gulir bila perlu). Kasus yang belum dijawab akan dibalas otomatis setelah sekitar 10–30 detik.
 
 **Alur petugas dengan sinyal buruk.**
 

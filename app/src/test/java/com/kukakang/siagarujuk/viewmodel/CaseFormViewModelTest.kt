@@ -6,6 +6,8 @@ import com.kukakang.siagarujuk.domain.model.ConsultationCase
 import com.kukakang.siagarujuk.domain.model.EmergencyCategory
 import com.kukakang.siagarujuk.domain.model.SyncState
 import com.kukakang.siagarujuk.domain.model.TriageLevel
+import com.kukakang.siagarujuk.domain.model.UserAccount
+import com.kukakang.siagarujuk.domain.model.UserRole
 import com.kukakang.siagarujuk.domain.repository.ConsultationRepository
 import java.time.Clock
 import java.time.LocalDateTime
@@ -180,6 +182,20 @@ class CaseFormViewModelTest {
         assertNull(vm.uiState.value.saveError)
         assertEquals(listOf("kasus-1"), repo.observeCases().first().map { it.id })
         assertEquals("12", repo.getAssessmentFields("kasus-1")["gcs"])
+    }
+
+    @Test
+    fun simpan_mencatatPembuatDanFaskesAsal() = runTest {
+        val petugas = UserAccount("PTG-001", "Petugas", UserRole.PETUGAS, "pkm-1", createdAtEpochMs = 0)
+        val created = mutableListOf<String>()
+        val vm = CaseFormViewModel(
+            EmergencyCategory.TRAUMA, repo, clock,
+            currentUser = { petugas }, onCreated = { created += it.id }, newId = { "kasus-1" },
+        )
+        vm.onEvent(CaseFormEvent.Submit)
+        val saved = repo.getCase("kasus-1")
+        assertEquals("PTG-001" to "pkm-1", saved?.createdBy to saved?.faskesId)
+        assertEquals(listOf("kasus-1"), created)
     }
 
     @Test

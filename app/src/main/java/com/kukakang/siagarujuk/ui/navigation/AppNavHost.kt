@@ -12,10 +12,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.kukakang.siagarujuk.AppContainer
+import com.kukakang.siagarujuk.SessionState
 import com.kukakang.siagarujuk.domain.channel.ChannelType
 import com.kukakang.siagarujuk.domain.model.AttachmentType
 import com.kukakang.siagarujuk.domain.model.EmergencyCategory
 import com.kukakang.siagarujuk.domain.model.UserRole
+import com.kukakang.siagarujuk.ui.screens.AdminDashboardScreen
 import com.kukakang.siagarujuk.ui.screens.CaptureExits
 import com.kukakang.siagarujuk.ui.screens.CaptureScreen
 import com.kukakang.siagarujuk.ui.screens.CaseDetailScreen
@@ -23,9 +25,9 @@ import com.kukakang.siagarujuk.ui.screens.CaseFormScreen
 import com.kukakang.siagarujuk.ui.screens.CategorySelectScreen
 import com.kukakang.siagarujuk.ui.screens.ContactChainScreen
 import com.kukakang.siagarujuk.ui.screens.HomeScreen
+import com.kukakang.siagarujuk.ui.screens.LoginScreen
 import com.kukakang.siagarujuk.ui.screens.DoctorCaseScreen
 import com.kukakang.siagarujuk.ui.screens.DoctorInboxScreen
-import com.kukakang.siagarujuk.ui.screens.RoleSelectScreen
 import com.kukakang.siagarujuk.ui.screens.SettingsScreen
 import com.kukakang.siagarujuk.util.PermissionHandler
 import com.kukakang.siagarujuk.viewmodel.CaptureViewModel
@@ -37,8 +39,7 @@ import com.kukakang.siagarujuk.viewmodel.ContactChainEvent
 import com.kukakang.siagarujuk.viewmodel.ContactChainViewModel
 import com.kukakang.siagarujuk.viewmodel.DoctorCaseViewModel
 import com.kukakang.siagarujuk.viewmodel.DoctorInboxViewModel
-import com.kukakang.siagarujuk.viewmodel.RoleSelectEvent
-import com.kukakang.siagarujuk.viewmodel.RoleSelectViewModel
+import com.kukakang.siagarujuk.viewmodel.LoginViewModel
 import com.kukakang.siagarujuk.viewmodel.SettingsViewModel
 import kotlinx.coroutines.flow.map
 
@@ -54,15 +55,21 @@ fun AppNavHost(
     onTargetOpened: (NotificationTarget) -> Unit = {},
     navController: NavHostController = rememberNavController(),
 ) {
-    NavHost(navController = navController, startDestination = Routes.ROLE) {
+    val session by container.session.collectAsStateWithLifecycle(SessionState.Loading)
 
-        composable(Routes.ROLE) {
-            val vm: RoleSelectViewModel = viewModel(factory = RoleSelectViewModel.factory { container.changeRole(it) })
-            RoleSelectScreen(
-                onRoleChosen = { role ->
-                    vm.onEvent(RoleSelectEvent.RoleChosen(role))
-                    navController.navigate(startRouteOf(role))
-                },
+    NavHost(navController = navController, startDestination = Routes.LOGIN) {
+
+        composable(Routes.LOGIN) {
+            // Selama sesi belum diketahui atau masih ada, formulir tidak ditampilkan (tanpa kedip).
+            if (session != SessionState.LoggedOut) return@composable
+            val vm: LoginViewModel = viewModel(factory = LoginViewModel.factory(container::login))
+            val state by vm.uiState.collectAsStateWithLifecycle()
+            LoginScreen(state = state, onEvent = vm::onEvent)
+        }
+
+        composable(Routes.ADMIN_DASHBOARD) {
+            AdminDashboardScreen(
+                onOpenSettings = { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } },
             )
         }
 
@@ -85,7 +92,6 @@ fun AppNavHost(
                 onNewCase = { navController.navigate(Routes.NEW_CATEGORY) },
                 onOpenCase = { navController.navigate(Routes.caseDetail(it)) { launchSingleTop = true } },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } },
-                onBack = { navController.popBackStack() },
             )
         }
 
@@ -108,7 +114,10 @@ fun AppNavHost(
                 return@composable
             }
             val vm: CaseFormViewModel = viewModel(
-                factory = CaseFormViewModel.factory(category, container.consultationRepository, container::requestSync),
+                factory = CaseFormViewModel.factory(
+                    category, container.consultationRepository, container::requestSync,
+                    currentUser = container::currentUser, onCreated = container::logCaseCreated,
+                ),
             )
             val state by vm.uiState.collectAsStateWithLifecycle()
             CaseFormScreen(
@@ -212,13 +221,12 @@ fun AppNavHost(
 
         composable(Routes.SETTINGS) {
             val vm: SettingsViewModel = viewModel(
-                factory = SettingsViewModel.factory(container.userPrefs.prefs, container.settingsActions),
+                factory = SettingsViewModel.factory(container.userPrefs.prefs, container.settingsActions, container.profile),
             )
             val state by vm.uiState.collectAsStateWithLifecycle()
             SettingsScreen(
                 state = state,
                 onEvent = vm::onEvent,
-                onChangeRole = { navController.navigate(Routes.ROLE) { popUpTo(Routes.ROLE) { inclusive = true } } },
                 onBack = { navController.popBackStack(Routes.SETTINGS, inclusive = true) },
             )
         }
@@ -232,7 +240,6 @@ fun AppNavHost(
                 state = state,
                 onOpenCase = { navController.navigate(Routes.doctorCase(it)) { launchSingleTop = true } },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } },
-                onBack = { navController.popBackStack() },
             )
         }
 
@@ -256,19 +263,29 @@ fun AppNavHost(
         }
     }
 
-    // Setelah NavHost agar grafnya sudah siap. Tombol kembali menuju layar awal peran.
-    LaunchedEffect(target) {
-        if (target != null) {
-            navController.navigate(startRouteOf(target.role)) { popUpTo(Routes.ROLE) }
-            target.caseId?.let {
-                navController.navigate(if (target.role == UserRole.DOKTER) Routes.doctorCase(it) else Routes.caseDetail(it))
-            }
-            onTargetOpened(target)
+    // Setelah NavHost agar grafnya sudah siap. Sesi menentukan layar awal; riwayat akun lama dibuang.
+    LaunchedEffect(session, target) {
+        val current = session
+        if (current == SessionState.Loading) return@LaunchedEffect
+        val atLogin = navController.currentDestination?.route == Routes.LOGIN
+        val opened = target?.takeIf { current is SessionState.LoggedIn && it.role == current.user.role }
+        when (current) {
+            SessionState.Loading -> Unit
+            SessionState.LoggedOut -> if (!atLogin) navController.navigateAsRoot(Routes.LOGIN)
+            is SessionState.LoggedIn ->
+                if (atLogin || opened != null) navController.navigateAsRoot(startRouteOf(current.user.role))
         }
+        opened?.caseId?.let {
+            navController.navigate(if (opened.role == UserRole.DOKTER) Routes.doctorCase(it) else Routes.caseDetail(it))
+        }
+        target?.let(onTargetOpened)
     }
 }
+
+private fun NavHostController.navigateAsRoot(route: String) = navigate(route) { popUpTo(0) { inclusive = true } }
 
 private fun startRouteOf(role: UserRole) = when (role) {
     UserRole.PETUGAS -> Routes.HOME
     UserRole.DOKTER -> Routes.DOCTOR_INBOX
+    UserRole.ADMIN -> Routes.ADMIN_DASHBOARD
 }

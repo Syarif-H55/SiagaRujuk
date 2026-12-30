@@ -9,6 +9,8 @@
 - Kategori yang dipilih menentukan *base class* yang dipakai. Semua kategori berbagi `validateVitals()` (rentang masuk akal: SBP 40–300, HR 20–250, RR 4–60, SpO2 50–100, suhu 30–43, GCS 3–15). Nilai di luar rentang ditolak dengan pesan kesalahan di formulir.
 - Peringatan wajib di UI: "Prototipe simulasi, bukan pengganti penilaian klinis dan SPGDT/119".
 
+- Aturan dan level triase tidak bisa diubah dari aplikasi oleh peran mana pun, termasuk admin.
+
 ## 1. Stroke (`StrokeAssessment`)
 Sumber: Cincinnati Prehospital Stroke Scale (CPSS; wajah, lengan, bicara; satu temuan abnormal ≈ 72% probabilitas stroke); protokol AHA/Red Cross untuk waktu onset dan glukosa.
 

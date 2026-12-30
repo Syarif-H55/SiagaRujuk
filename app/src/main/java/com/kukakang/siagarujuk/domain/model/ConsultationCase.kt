@@ -17,4 +17,9 @@ data class ConsultationCase(
     val syncState: SyncState = SyncState.MENUNGGU,
     val attachmentPath: String? = null,
     val createdAtEpochMs: Long,
+    /** ID Pegawai pembuat; null = data contoh. */
+    val createdBy: String? = null,
+    /** Faskes asal saat kasus dibuat; null = data contoh. */
+    val faskesId: String? = null,
+    val archived: Boolean = false,
 )

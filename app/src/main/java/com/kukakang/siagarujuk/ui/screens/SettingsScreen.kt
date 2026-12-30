@@ -26,11 +26,12 @@ import androidx.compose.ui.unit.dp
 import com.kukakang.siagarujuk.data.prefs.UserPrefs
 import com.kukakang.siagarujuk.data.prefs.UserPrefsDataStore
 import com.kukakang.siagarujuk.data.remote.NetworkMode
-import com.kukakang.siagarujuk.domain.model.UserRole
 import com.kukakang.siagarujuk.ui.components.SiagaTopBar
+import com.kukakang.siagarujuk.ui.components.label
 import com.kukakang.siagarujuk.ui.theme.SiagaRujukTheme
 import com.kukakang.siagarujuk.viewmodel.SettingsEvent
 import com.kukakang.siagarujuk.viewmodel.SettingsUiState
+import com.kukakang.siagarujuk.viewmodel.UserProfile
 
 private fun NetworkMode.label() = when (this) {
     NetworkMode.NORMAL -> "Normal"
@@ -48,10 +49,10 @@ private fun NetworkMode.description() = when (this) {
 fun SettingsScreen(
     state: SettingsUiState,
     onEvent: (SettingsEvent) -> Unit,
-    onChangeRole: () -> Unit,
     onBack: () -> Unit,
 ) {
     if (state.showDeleteConfirmation) DeleteDialog(onEvent)
+    if (state.showLogoutConfirmation) LogoutDialog(onEvent)
 
     Scaffold(topBar = { SiagaTopBar("Pengaturan", onBack) }) { padding ->
         val prefs = state.prefs ?: return@Scaffold
@@ -63,6 +64,7 @@ fun SettingsScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
         ) {
+            state.profile?.let { ProfileInfo(it) }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -100,9 +102,35 @@ fun SettingsScreen(
             SecondaryButton("Muat data contoh", { onEvent(SettingsEvent.LoadSamples) }, enabled = !state.isBusy)
             SecondaryButton("Hapus semua data uji", { onEvent(SettingsEvent.DeleteRequested) }, enabled = !state.isBusy)
             state.message?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
-            SecondaryButton("Ganti peran", onChangeRole)
+            SecondaryButton("Keluar", { onEvent(SettingsEvent.LogoutRequested) })
         }
     }
+}
+
+@Composable
+private fun ProfileInfo(profile: UserProfile) {
+    Column {
+        Text(profile.user.name, style = MaterialTheme.typography.titleLarge)
+        Text(
+            listOfNotNull(profile.user.role.label(), profile.user.id, profile.faskesName).joinToString(" · "),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+}
+
+@Composable
+private fun LogoutDialog(onEvent: (SettingsEvent) -> Unit) {
+    AlertDialog(
+        onDismissRequest = { onEvent(SettingsEvent.LogoutCancelled) },
+        title = { Text("Keluar dari akun?") },
+        text = { Text("Kasus tetap tersimpan dan antrean tetap dikirim. Anda perlu password untuk masuk lagi.") },
+        confirmButton = {
+            TextButton(onClick = { onEvent(SettingsEvent.LogoutConfirmed) }) { Text("Ya, keluar") }
+        },
+        dismissButton = {
+            TextButton(onClick = { onEvent(SettingsEvent.LogoutCancelled) }) { Text("Batal") }
+        },
+    )
 }
 
 @Composable
@@ -155,9 +183,8 @@ private fun DeleteDialog(onEvent: (SettingsEvent) -> Unit) {
 private fun SettingsPreview() {
     SiagaRujukTheme {
         SettingsScreen(
-            state = SettingsUiState(prefs = UserPrefs(UserRole.PETUGAS, false, 2, true)),
+            state = SettingsUiState(prefs = UserPrefs("PTG-001", false, 2, true)),
             onEvent = {},
-            onChangeRole = {},
             onBack = {},
         )
     }

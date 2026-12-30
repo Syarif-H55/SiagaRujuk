@@ -43,11 +43,10 @@ fun HomeScreen(
     onNewCase: () -> Unit,
     onOpenCase: (caseId: String) -> Unit,
     onOpenSettings: () -> Unit,
-    onBack: () -> Unit,
 ) {
     Scaffold(
         topBar = {
-            SiagaTopBar("Kasus", onBack) {
+            SiagaTopBar("Kasus") {
                 TextButton(onClick = onOpenSettings, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text("Pengaturan")
                 }
@@ -124,7 +123,6 @@ private fun HomePreview() {
             onNewCase = {},
             onOpenCase = {},
             onOpenSettings = {},
-            onBack = {},
         )
     }
 }
