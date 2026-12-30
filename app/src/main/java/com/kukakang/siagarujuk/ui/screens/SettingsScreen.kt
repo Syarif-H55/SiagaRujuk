@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.kukakang.siagarujuk.data.prefs.UserPrefs
 import com.kukakang.siagarujuk.data.prefs.UserPrefsDataStore
 import com.kukakang.siagarujuk.data.remote.NetworkMode
+import com.kukakang.siagarujuk.ui.components.SecondaryButton
 import com.kukakang.siagarujuk.ui.components.SiagaTopBar
 import com.kukakang.siagarujuk.ui.components.label
 import com.kukakang.siagarujuk.ui.theme.SiagaRujukTheme
@@ -51,7 +52,6 @@ fun SettingsScreen(
     onEvent: (SettingsEvent) -> Unit,
     onBack: () -> Unit,
 ) {
-    if (state.showDeleteConfirmation) DeleteDialog(onEvent)
     if (state.showLogoutConfirmation) LogoutDialog(onEvent)
 
     Scaffold(topBar = { SiagaTopBar("Pengaturan", onBack) }) { padding ->
@@ -99,9 +99,6 @@ fun SettingsScreen(
             )
             Text(prefs.networkMode.description(), style = MaterialTheme.typography.bodyMedium)
 
-            SecondaryButton("Muat data contoh", { onEvent(SettingsEvent.LoadSamples) }, enabled = !state.isBusy)
-            SecondaryButton("Hapus semua data uji", { onEvent(SettingsEvent.DeleteRequested) }, enabled = !state.isBusy)
-            state.message?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
             SecondaryButton("Keluar", { onEvent(SettingsEvent.LogoutRequested) })
         }
     }
@@ -154,28 +151,6 @@ private fun <T> ChoiceRow(
             }
         }
     }
-}
-
-@Composable
-private fun DeleteDialog(onEvent: (SettingsEvent) -> Unit) {
-    AlertDialog(
-        onDismissRequest = { onEvent(SettingsEvent.DeleteCancelled) },
-        title = { Text("Hapus semua data uji?") },
-        text = {
-            Text(
-                "Semua kasus, lampiran, dan balasan di perangkat ini dihapus, termasuk yang belum terkirim. " +
-                    "Tindakan ini tidak bisa dibatalkan. Pengaturan tetap tersimpan.",
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = { onEvent(SettingsEvent.DeleteConfirmed) }) {
-                Text("Hapus", color = MaterialTheme.colorScheme.error)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = { onEvent(SettingsEvent.DeleteCancelled) }) { Text("Batal") }
-        },
-    )
 }
 
 @Preview(showBackground = true, heightDp = 900)

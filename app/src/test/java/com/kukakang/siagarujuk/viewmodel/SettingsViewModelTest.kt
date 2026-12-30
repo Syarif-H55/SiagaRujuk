@@ -11,8 +11,6 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -20,9 +18,7 @@ import org.junit.Test
 class SettingsViewModelTest {
 
     private val prefs = MutableStateFlow(UserPrefs(null, false, 2, true))
-    private var deletes = 0
     private var logouts = 0
-    private var load: suspend () -> Int = { 10 }
 
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -36,8 +32,6 @@ class SettingsViewModelTest {
             setDataSaver = { value -> prefs.update { it.copy(dataSaver = value) } },
             setClipLimit = { value -> prefs.update { it.copy(clipLimitMinutes = value) } },
             setNetworkMode = { value -> prefs.update { it.copy(networkMode = value) } },
-            loadSamples = { load() },
-            deleteAll = { deletes++ },
             logout = { logouts++ },
         ),
     )
@@ -52,21 +46,6 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun hapus_hanyaSetelahKonfirmasi() {
-        val vm = vm()
-        vm.onEvent(SettingsEvent.DeleteConfirmed)
-        vm.onEvent(SettingsEvent.DeleteRequested)
-        assertTrue(vm.uiState.value.showDeleteConfirmation)
-        vm.onEvent(SettingsEvent.DeleteCancelled)
-        assertEquals(0, deletes)
-
-        vm.onEvent(SettingsEvent.DeleteRequested)
-        vm.onEvent(SettingsEvent.DeleteConfirmed)
-        assertEquals(1, deletes)
-        assertFalse(vm.uiState.value.showDeleteConfirmation)
-    }
-
-    @Test
     fun keluar_hanyaSetelahKonfirmasi() {
         val vm = vm()
         vm.onEvent(SettingsEvent.LogoutConfirmed)
@@ -76,14 +55,4 @@ class SettingsViewModelTest {
         assertEquals(1, logouts)
     }
 
-    @Test
-    fun muatDataContoh_pesanSesuaiHasil() {
-        val vm = vm()
-        vm.onEvent(SettingsEvent.LoadSamples)
-        assertEquals("10 kasus contoh ditambahkan", vm.uiState.value.message)
-        load = { error("penuh") }
-        vm.onEvent(SettingsEvent.LoadSamples)
-        assertEquals("Gagal, silakan coba lagi", vm.uiState.value.message)
-        assertFalse(vm.uiState.value.isBusy)
-    }
 }

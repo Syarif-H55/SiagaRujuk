@@ -60,7 +60,7 @@ class DoctorInboxViewModel(
     }
 
     private fun prioritize(cases: List<ConsultationCase>, nowMs: Long): List<InboxItem> = cases
-        .filter { it.status != CaseStatus.DRAFT && it.status != CaseStatus.ANTRE }
+        .filter { !it.archived && it.status != CaseStatus.DRAFT && it.status != CaseStatus.ANTRE }
         .sortedWith(compareBy<ConsultationCase> { it.triageLevel.ordinal }.thenBy { it.createdAtEpochMs })
         .map { InboxItem(it, waitingMinutes = ((nowMs - it.createdAtEpochMs) / 60_000).coerceAtLeast(0)) }
 

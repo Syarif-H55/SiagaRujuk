@@ -22,7 +22,16 @@ object Routes {
     const val DOCTOR_INBOX = "doctor/inbox"
     const val DOCTOR_CASE = "doctor/case/{$ARG_CASE_ID}"
     const val SETTINGS = "settings"
+    const val ARG_USER_ID = "userId"
     const val ADMIN_DASHBOARD = "admin/dashboard"
+    const val ADMIN_USERS = "admin/users"
+    const val ADMIN_USER_FORM = "admin/users/form?$ARG_USER_ID={$ARG_USER_ID}"
+    const val ADMIN_FASKES = "admin/faskes"
+    const val ADMIN_CASES = "admin/cases"
+    const val ADMIN_LOGS = "admin/logs"
+
+    /** null = akun baru. */
+    fun userForm(userId: String?) = "admin/users/form" + userId?.let { "?$ARG_USER_ID=$it" }.orEmpty()
 
     fun newForm(category: EmergencyCategory) = "new/form/${category.name}"
 

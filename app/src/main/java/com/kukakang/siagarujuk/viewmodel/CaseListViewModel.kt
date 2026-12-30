@@ -29,7 +29,7 @@ sealed interface CaseListEvent {
 
 /**
  * Daftar kasus untuk beranda petugas (terbaru dulu, urutan dari repository).
- * Pengurutan triase + waktu tunggu untuk sisi dokter menyusul di M6.
+ * Kasus yang diarsipkan admin tidak ditampilkan.
  */
 class CaseListViewModel(
     repository: ConsultationRepository,
@@ -44,7 +44,7 @@ class CaseListViewModel(
     init {
         viewModelScope.launch {
             repository.observeCases().collect { cases ->
-                _uiState.update { it.copy(cases = cases, isLoading = false) }
+                _uiState.update { it.copy(cases = cases.filterNot { case -> case.archived }, isLoading = false) }
             }
         }
         viewModelScope.launch {

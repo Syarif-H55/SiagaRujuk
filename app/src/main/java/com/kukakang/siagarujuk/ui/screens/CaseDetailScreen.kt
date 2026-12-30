@@ -28,6 +28,7 @@ import com.kukakang.siagarujuk.ui.components.CaseHeader
 import com.kukakang.siagarujuk.ui.components.PrimaryButton
 import com.kukakang.siagarujuk.ui.components.ReplyCard
 import com.kukakang.siagarujuk.ui.components.SectionTitle
+import com.kukakang.siagarujuk.ui.components.SecondaryButton
 import com.kukakang.siagarujuk.ui.components.SiagaTopBar
 import com.kukakang.siagarujuk.ui.components.label
 import com.kukakang.siagarujuk.util.toSummaryText

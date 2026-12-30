@@ -93,7 +93,7 @@ Tujuannya melengkapi fitur (login, kelola data oleh admin, log aktivitas) dan me
 - Kasus mencatat `createdBy` dan `faskesId`; balasan mencatat `doctorId`.
 - Akun dan faskes demo dibuat otomatis saat database masih kosong. Log mencatat masuk, keluar, kasus dibuat, dan balasan dokter.
 - **Selesai bila:** ketiga peran bisa masuk, sesi bertahan setelah aplikasi ditutup, akun nonaktif ditolak, dan test login, hash, serta repository hijau.
-- **Status: selesai 30 Des 2026** (140 unit test dan 31 test emulator hijau). `AdminDashboardScreen` masih kosong sampai M9, dan data uji masih dimuat dari Pengaturan.
+- **Status: selesai 30 Des 2026** (140 unit test dan 31 test emulator hijau).
 - **Keputusan M8:**
   - Skema berubah dengan migrasi destruktif: data uji lama di emulator terhapus.
   - Balasan simulasi hanya berjalan saat petugas sedang masuk. Dengan begitu, data contoh yang dimuat admin tidak terjawab sebelum dokter sempat masuk.
@@ -106,6 +106,12 @@ Tujuannya melengkapi fitur (login, kelola data oleh admin, log aktivitas) dan me
 - "Muat data contoh" dan "Hapus semua data uji" pindah dari Pengaturan ke dasbor admin. Hapus data uji tidak menghapus akun, faskes, dan log.
 - Kasus yang diarsipkan hilang dari beranda dan kotak masuk, tetapi bisa dipulihkan. Hanya kasus DIBALAS yang bisa diarsipkan.
 - **Selesai bila:** semua alur kelola data jalan, admin aktif terakhir terlindungi, tiap perubahan tercatat di log, dan test ViewModel admin hijau.
+- **Status: selesai 30 Des 2026** (149 unit test dan 32 test emulator hijau, alur admin dicoba di emulator).
+- **Keputusan M9:**
+  - Jenis faskes tidak bisa diubah selama masih dipakai akun, karena petugas harus di puskesmas dan dokter di rumah sakit.
+  - Faskes nonaktif tidak bisa dipilih untuk akun baru; akun lama yang terhubung tetap bisa masuk.
+  - Tiap peran hanya bisa membuka layarnya sendiri (`isAllowed()` di `AppNavHost.kt`).
+  - Hitungan dasbor hanya untuk kasus aktif; arsip ditampilkan terpisah.
 
 ## M10 — Pembaruan tampilan petugas dan dokter
 - Terapkan tema baru ke semua layar, termasuk kamera dan rantai kontak (lihat `UI_AND_SEED.md`).

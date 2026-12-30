@@ -39,6 +39,8 @@ internal class RoomConsultationRepository(
     override suspend fun getUnsentCases(): List<ConsultationCase> =
         dao.getQueuedCases().map { it.toDomain() }.sortedWith(SEND_ORDER)
 
+    override suspend fun setArchived(id: String, archived: Boolean): Boolean = dao.setArchived(id, archived) == 1
+
     override suspend fun deleteCase(id: String) = dao.deleteCase(id)
 
     override suspend fun deleteAllCases() = dao.deleteAllCases()

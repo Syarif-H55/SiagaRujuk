@@ -65,7 +65,7 @@ Kotak ☐ diganti ☑ setelah fiturnya benar-benar selesai diimplementasikan. Ko
 | Extension function | ☑ | `ConsultationCase.toSummaryText()` (`util/CaseExt.kt`) |
 | Jetpack Compose dasar dan state | ☑ | `CaseFormScreen`, `HomeScreen` (`ui/screens/`) |
 | Material 3 dan tema | ☑ | `ui/theme/Theme.kt` (warna triase merah/kuning/hijau) |
-| LazyColumn dan key | ☑ | `HomeScreen`, `DoctorInboxScreen` (`key = { it.id }`) |
+| LazyColumn dan key | ☑ | `HomeScreen`, `DoctorInboxScreen` (`key = { it.id }`), `UserManagementScreen`, `ActivityLogScreen` |
 | Animasi | ☑ | `AnimatedVisibility` pada `AttachmentPanel` (dipakai `CaseDetailScreen` dan `DoctorCaseScreen`) |
 | MVVM dan UI State | ☑ | `CaseFormViewModel`, `CaseListViewModel`, `DoctorInboxViewModel` |
 | StateFlow dan unidirectional data flow | ☑ | `_uiState` privat + `uiState` publik, event lewat `onEvent(CaseFormEvent)` |
@@ -79,7 +79,7 @@ Kotak ☐ diganti ☑ setelah fiturnya benar-benar selesai diimplementasikan. Ko
 | CameraX | ☑ | `CaptureScreen` (foto, rekam klip) |
 | Repository pattern | ☑ | `ConsultationRepository` dan `AccountRepository`, masing-masing dua implementasi |
 | Unit test | ☑ | `StrokeAssessmentTest`, `TriageRulesTest`, `FallbackChainTest`, dan lainnya |
-| Compose UI test | ☑ | `CaseFormScreenTest`, uji `DoctorInboxScreen` dan `DoctorCaseScreen` |
+| Compose UI test | ☑ | `CaseFormScreenTest`, uji `DoctorInboxScreen`, `DoctorCaseScreen`, dan `SettingsScreen` |
 
 ## 3. Identitas Proyek
 
@@ -88,7 +88,7 @@ Kotak ☐ diganti ☑ setelah fiturnya benar-benar selesai diimplementasikan. Ko
 | Nama aplikasi | SiagaRujuk |
 | Tagline | Konsultasi gawat darurat puskesmas ke dokter rujukan, tetap jalan walau sinyal lemah |
 | Package name | `com.kukakang.siagarujuk` |
-| Link repository | \[isi link GitHub setelah repo di-push\] |
+| Link repository | https://github.com/Syarif-H55/SiagaRujuk |
 | Mata kuliah terkait | PAB (aplikasi Android) dan PAIM (prototype Figma dari ide yang sama) |
 | Status data | Seluruh data pasien adalah data simulasi, tidak ada data pasien nyata |
 
@@ -237,7 +237,7 @@ Wireframe digambar di Figma (sekaligus menjadi prototype PAIM). Isi tiap layar:
 - `CaseFormViewModel` → `ConsultationRepository`, `EmergencyAssessment`
 - `ContactChainUseCase` → daftar `CommunicationChannel`
 - `LoginUseCase` → `AccountRepository`, `PasswordHasher`
-- `LoginViewModel` → `LoginUseCase`; `UserManagementViewModel`, `UserFormViewModel`, `FaskesManagementViewModel`, `ActivityLogViewModel` → `AccountRepository`; `AdminDashboardViewModel`, `AdminCaseViewModel` → `ConsultationRepository`
+- `LoginViewModel` → `LoginUseCase`; `UserManagementViewModel`, `UserFormViewModel`, `FaskesManagementViewModel`, `ActivityLogViewModel` → `AccountRepository`; `AdminDashboardViewModel` → `ConsultationRepository`; `AdminCaseViewModel` → `ConsultationRepository`, `AccountRepository`
 - `UserAccount` → `Faskes` lewat `faskesId`; `ActivityLog` → `UserAccount` lewat `actorId`
 - `ConsultationCase`, `Attachment`, `DoctorReply`, `ContactAttempt` dihubungkan lewat `caseId` di database, bukan sebagai properti di dalam class
 - Enum `TriageLevel` (MERAH, KUNING, HIJAU), `EmergencyCategory`, `UserRole` (PETUGAS, DOKTER, ADMIN), dan `FaskesType` (PUSKESMAS, RUMAH\_SAKIT)
@@ -307,7 +307,7 @@ Lampiran disimpan di penyimpanan khusus aplikasi sehingga tidak perlu izin penyi
 - **Data simulasi** saja; tidak ada data pasien nyata, tidak menyimpan NIK.
 - **Angka masalah** berasal dari cuplikan sumber resmi dan perlu diperiksa ulang. Tidak ditemukan daftar nasional kasus IGD tersering, sehingga empat kategori dipilih dari peringkat penyebab kematian dan kegawatan umum.
 - **Regulasi:** Permenkes 20/2019 mengatur telemedicine antar fasilitas; klaim bahwa Pasal 12 mewajibkan aplikasi dari Kemenkes belum terverifikasi.
-- **Belum diisi:** nama lengkap dan NIM Nabil, anggota ke-5 beserta NIM, dan link repository (repositori lokal belum punya remote GitHub).
+- **Belum diisi:** nama lengkap dan NIM Nabil, serta anggota ke-5 beserta NIM.
 - **Lencana “Data belum lengkap”** hanya menangkap isian angka atau pilihan yang kosong. Isian centang (misalnya tanda CPSS) tidak membedakan “belum dinilai” dari “tidak ada”.
 - **Indikator jaringan** di beranda menampilkan yang terburuk antara jaringan perangkat dan mode simulasi, dengan tanda “(simulasi)”.
 - **“Perlu data tambahan”**: petugas baru bisa menambah foto atau rekaman; mengubah isian setelah balasan belum tersedia.
@@ -318,7 +318,7 @@ Lampiran disimpan di penyimpanan khusus aplikasi sehingga tidak perlu izin penyi
 - **Mode hemat data** hanya mengecilkan foto dan merekam klip kualitas SD; tidak ada penundaan pengiriman khusus. Efeknya baru diverifikasi dari kode, belum diuji langsung.
 - **Login simulasi:** akun diperiksa di database lokal, tanpa server. Akun dibuat oleh admin; tidak ada pendaftaran mandiri. Akun demo sengaja ditampilkan di layar masuk untuk penguji, jadi ini bukan sistem keamanan produksi.
 - **Batas admin:** admin hanya mengelola data di perangkat yang sama. Admin tidak bisa mengubah isi klinis, level triase, balasan dokter, atau aturan triase. Admin aktif terakhir tidak bisa dinonaktifkan.
-- **Status pengerjaan (30 Des 2026):** login, sesi, serta pencatatan masuk, keluar, kasus, dan balasan sudah selesai (M8). Layar kelola data admin, layar log aktivitas, dan pembaruan tampilan sudah dirancang di dokumen ini tetapi belum diimplementasikan (M9–M11). Catatan ini dihapus setelah fiturnya selesai dan diuji.
+- **Status pengerjaan (30 Des 2026):** login (M8) serta seluruh fitur admin dan log aktivitas (M9) sudah selesai. Pembaruan tampilan layar petugas dan dokter, termasuk linimasa status dan saringan, sudah dirancang di dokumen ini tetapi belum diimplementasikan (M10). Catatan ini dihapus setelah fiturnya selesai dan diuji.
 
 ### Sumber
 

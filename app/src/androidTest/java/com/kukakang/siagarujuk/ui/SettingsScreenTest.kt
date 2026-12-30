@@ -27,7 +27,7 @@ class SettingsScreenTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun pilihanDanDialogHapus_mengirimEvent() {
+    fun pilihanDanDialogKeluar_mengirimEvent() {
         var state by mutableStateOf(SettingsUiState(prefs = UserPrefs(null, false, 2, true)))
         val events = mutableListOf<SettingsEvent>()
         composeRule.setContent {
@@ -35,18 +35,18 @@ class SettingsScreenTest {
         }
         composeRule.onNodeWithText("3 menit").performClick()
         composeRule.onNodeWithText("Offline").performClick()
-        composeRule.onNodeWithText("Hapus semua data uji").performScrollTo().performClick()
-        composeRule.runOnIdle { state = state.copy(showDeleteConfirmation = true) }
-        composeRule.onNodeWithText("Hapus semua data uji?").assertIsDisplayed()
+        composeRule.onNodeWithText("Keluar").performScrollTo().performClick()
+        composeRule.runOnIdle { state = state.copy(showLogoutConfirmation = true) }
+        composeRule.onNodeWithText("Keluar dari akun?").assertIsDisplayed()
         composeRule.onNodeWithText("Batal").performClick()
-        composeRule.onNodeWithText("Hapus").performClick()
+        composeRule.onNodeWithText("Ya, keluar").performClick()
         assertEquals(
             listOf(
                 SettingsEvent.ClipLimitChanged(3),
                 SettingsEvent.NetworkModeChanged(NetworkMode.OFFLINE),
-                SettingsEvent.DeleteRequested,
-                SettingsEvent.DeleteCancelled,
-                SettingsEvent.DeleteConfirmed,
+                SettingsEvent.LogoutRequested,
+                SettingsEvent.LogoutCancelled,
+                SettingsEvent.LogoutConfirmed,
             ),
             events,
         )

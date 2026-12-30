@@ -6,7 +6,8 @@ Aplikasi Android (Kotlin + Jetpack Compose) untuk konsultasi gawat darurat antar
 
 ## Fitur
 
-- Login dengan ID Pegawai dan password untuk tiga peran: petugas, dokter, dan admin (layar kelola data admin masih dikerjakan).
+- Login dengan ID Pegawai dan password untuk tiga peran: petugas, dokter, dan admin.
+- Admin: dasbor, kelola pengguna dan faskes, arsip kasus, dan log aktivitas. Admin tidak bisa mengubah isi klinis.
 - Formulir per kategori (stroke, nyeri dada, trauma, ibu & bayi) dengan triase MERAH/KUNING/HIJAU yang dihitung langsung.
 - Antrean kirim offline-first: data kasus dikirim dulu, lampiran menyusul, yang gagal diulang otomatis.
 - Rantai kontak: video call (simulasi) → klip video → voice note → catatan teks.
@@ -30,11 +31,11 @@ Sebelum `connectedAndroidTest`, pastikan layar emulator menyala dan tidak terkun
 
 Akun demo tertera di layar masuk; ketuk untuk mengisi otomatis: `PTG-001` / `petugas123`, `DOK-001` / `dokter123`, `ADM-001` / `admin123`.
 
-**Alur dokter.** Urutannya penting: balasan otomatis hanya berjalan saat petugas sedang masuk, jadi muat data contoh dari akun admin atau dokter agar kasusnya tidak keburu terjawab.
+**Alur dokter.** Urutannya penting: balasan otomatis hanya berjalan saat petugas sedang masuk, jadi muat data contoh dari akun admin lalu langsung masuk sebagai dokter agar kasusnya tidak keburu terjawab.
 
-1. Masuk sebagai **dokter**. Bila akun lain sedang aktif: **Pengaturan → Keluar**.
-2. Buka **Pengaturan → Muat data contoh** untuk memuat 10 kasus fiktif.
-3. Kembali ke kotak masuk, buka kasus teratas, isi saran dan keputusan, lalu kirim balasan.
+1. Masuk sebagai **admin**, lalu tekan **Muat data contoh** di bagian bawah dasbor untuk memuat 10 kasus fiktif.
+2. **Pengaturan (ikon roda gigi) → Keluar**, lalu masuk sebagai **dokter**.
+3. Buka kasus teratas, isi saran dan keputusan, lalu kirim balasan.
 4. **Pengaturan → Keluar**, masuk sebagai **petugas**, lalu buka kasus yang sama untuk melihat balasannya (gulir bila perlu). Kasus yang belum dijawab akan dibalas otomatis setelah sekitar 10–30 detik.
 
 **Alur petugas dengan sinyal buruk.**
@@ -43,7 +44,13 @@ Akun demo tertera di layar masuk; ketuk untuk mengisi otomatis: `PTG-001` / `pet
 2. Buat kasus lewat **Kasus Baru → Simpan & Kirim**, lalu tekan **Mulai video call**. Panggilan gagal dan rantai berpindah ke klip video, voice note, lalu catatan teks.
 3. Kembalikan ke **Normal**. Antrean yang tertahan langsung dicoba lagi.
 
-Untuk mengulang demo, pakai **Pengaturan → Hapus semua data uji**.
+**Alur admin.**
+
+1. Masuk sebagai admin, buka **Pengguna → Tambah pengguna**, lalu coba masuk dengan akun baru itu.
+2. Nonaktifkan akun tersebut dan coba masuk lagi: login ditolak.
+3. Buka **Kasus** untuk mengarsipkan kasus yang sudah dibalas, lalu lihat semuanya tercatat di **Log aktivitas**.
+
+Untuk mengulang demo, pakai **Hapus semua data uji** di dasbor admin. Akun, faskes, dan log tetap tersimpan.
 
 Bila balasan otomatis tidak kunjung datang setelah demo berulang, kuota kerja latar Android mungkin habis:
 

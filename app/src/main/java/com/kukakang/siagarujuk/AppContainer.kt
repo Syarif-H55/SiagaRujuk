@@ -43,6 +43,7 @@ import com.kukakang.siagarujuk.notification.NotificationHelper
 import com.kukakang.siagarujuk.util.NetworkMonitor
 import com.kukakang.siagarujuk.util.PasswordHasher
 import com.kukakang.siagarujuk.viewmodel.SettingsActions
+import com.kukakang.siagarujuk.viewmodel.TestDataActions
 import com.kukakang.siagarujuk.viewmodel.UserProfile
 import com.kukakang.siagarujuk.worker.CaseSyncer
 import com.kukakang.siagarujuk.worker.DoctorReplyFetcher
@@ -92,7 +93,7 @@ class AppContainer(private val context: Context, private val appScope: Coroutine
 
     val userPrefs: UserPrefsDataStore = UserPrefsDataStore(context)
 
-    private val passwordHasher = PasswordHasher()
+    val passwordHasher = PasswordHasher()
 
     private val checkLogin = LoginUseCase(accountRepository, passwordHasher)
 
@@ -183,12 +184,20 @@ class AppContainer(private val context: Context, private val appScope: Coroutine
         clearNotifications = notifications::clearAll,
     )
 
+    val testDataActions = TestDataActions(
+        loadSamples = {
+            testData.loadSamples().also { if (it > 0) log(LogAction.DATA_CONTOH_DIMUAT, "$it kasus") }
+        },
+        deleteAll = {
+            testData.deleteAll()
+            log(LogAction.DATA_UJI_DIHAPUS)
+        },
+    )
+
     val settingsActions = SettingsActions(
         setDataSaver = userPrefs::setDataSaver,
         setClipLimit = userPrefs::setClipLimitMinutes,
         setNetworkMode = ::changeNetworkMode,
-        loadSamples = testData::loadSamples,
-        deleteAll = testData::deleteAll,
         logout = ::logout,
     )
 
@@ -223,6 +232,8 @@ class AppContainer(private val context: Context, private val appScope: Coroutine
         // Notifikasi milik akun ini tidak boleh tersisa untuk pengguna berikutnya.
         notifications.clearAll()
     }
+
+    suspend fun logAction(action: LogAction, detail: String) = log(action, detail)
 
     suspend fun logCaseCreated(case: ConsultationCase) = log(LogAction.KASUS_DIBUAT, case.alias)
 

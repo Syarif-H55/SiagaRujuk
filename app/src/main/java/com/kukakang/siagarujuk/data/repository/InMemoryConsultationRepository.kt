@@ -71,6 +71,12 @@ class InMemoryConsultationRepository(
             .map { it.withDerivedAttachment(attachments.value) }
             .sortedWith(SEND_ORDER)
 
+    override suspend fun setArchived(id: String, archived: Boolean): Boolean {
+        if (cases.value[id]?.status != CaseStatus.DIBALAS) return false
+        cases.update { map -> map[id]?.let { map + (id to it.copy(archived = archived)) } ?: map }
+        return true
+    }
+
     override suspend fun deleteCase(id: String) {
         cases.update { it - id }
         // Tiru CASCADE: buang data anak milik kasus.

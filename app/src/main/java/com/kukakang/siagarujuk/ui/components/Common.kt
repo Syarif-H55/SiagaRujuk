@@ -9,15 +9,20 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.kukakang.siagarujuk.R
 import com.kukakang.siagarujuk.domain.model.CaseStatus
 import com.kukakang.siagarujuk.domain.model.EmergencyCategory
+import com.kukakang.siagarujuk.domain.model.FaskesType
 import com.kukakang.siagarujuk.domain.model.SyncState
 import com.kukakang.siagarujuk.domain.model.UserRole
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 fun EmergencyCategory.label(): String = when (this) {
     EmergencyCategory.STROKE -> "Stroke"
@@ -46,6 +51,16 @@ fun UserRole.label(): String = when (this) {
     UserRole.DOKTER -> "Dokter"
     UserRole.ADMIN -> "Admin"
 }
+
+fun FaskesType.label(): String = when (this) {
+    FaskesType.PUSKESMAS -> "Puskesmas"
+    FaskesType.RUMAH_SAKIT -> "Rumah sakit"
+}
+
+/** Mis. "30 Des 2026, 14.05" menurut zona waktu perangkat. */
+fun formatDateTime(epochMs: Long): String = DATE_TIME.format(Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()))
+
+private val DATE_TIME = DateTimeFormatter.ofPattern("d MMM yyyy, HH.mm", Locale.forLanguageTag("id-ID"))
 
 /** Banner tetap: data simulasi. */
 @Composable
@@ -85,7 +100,7 @@ fun PrimaryButton(
     }
 }
 
-/** App bar standar; tombol kembali berupa teks agar tidak butuh pustaka ikon tambahan. */
+/** App bar standar. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SiagaTopBar(
@@ -94,13 +109,11 @@ fun SiagaTopBar(
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     TopAppBar(
-        title = { Text(title) },
+        title = { Text(title, style = MaterialTheme.typography.titleLarge) },
         actions = actions,
         navigationIcon = {
             if (onBack != null) {
-                TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text("‹ Kembali")
-                }
+                ActionIcon(R.drawable.ic_back, "Kembali", onBack)
             }
         },
     )

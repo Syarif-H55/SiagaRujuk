@@ -31,6 +31,10 @@ interface ConsultationDao {
     @Query("UPDATE consultation SET status = 'DIBACA' WHERE id = :id AND status = 'TERKIRIM'")
     suspend fun markRead(id: String)
 
+    /** Hanya kasus yang sudah dibalas; isi klinis tidak disentuh. @return jumlah baris berubah. */
+    @Query("UPDATE consultation SET archived = :archived WHERE id = :id AND status = 'DIBALAS'")
+    suspend fun setArchived(id: String, archived: Boolean): Int
+
     @Query("DELETE FROM consultation WHERE id = :id")
     suspend fun deleteCase(id: String)
 

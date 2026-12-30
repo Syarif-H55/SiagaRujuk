@@ -169,4 +169,16 @@ class RoomConsultationRepositoryTest {
         assertTrue(repo.observeAttachments("1").first().isEmpty())
         assertTrue(repo.getContactAttempts("1").isEmpty())
     }
+
+    @Test
+    fun arsip_hanyaKasusDibalas_danIsiTetap() = runBlocking {
+        repo.upsertCase(case("1").copy(status = CaseStatus.TERKIRIM))
+        assertEquals(false, repo.setArchived("1", true))
+        repo.updateStatus("1", CaseStatus.DIBALAS, SyncState.BERHASIL)
+        val before = repo.getCase("1")
+        assertTrue(repo.setArchived("1", true))
+        assertEquals(before?.copy(archived = true), repo.getCase("1"))
+        assertTrue(repo.setArchived("1", false))
+        assertEquals(before, repo.getCase("1"))
+    }
 }

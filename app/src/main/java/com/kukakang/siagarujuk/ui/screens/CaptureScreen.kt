@@ -56,6 +56,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.kukakang.siagarujuk.domain.model.AttachmentType
 import com.kukakang.siagarujuk.ui.components.PrimaryButton
+import com.kukakang.siagarujuk.ui.components.SecondaryButton
 import com.kukakang.siagarujuk.ui.components.SiagaTopBar
 import com.kukakang.siagarujuk.util.PermissionHandler
 import com.kukakang.siagarujuk.util.PhotoCompressor
@@ -431,19 +432,6 @@ private fun Countdown(state: CaptureUiState) {
 private fun ErrorText(message: String?) {
     if (message != null) {
         Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyLarge)
-    }
-}
-
-@Composable
-internal fun SecondaryButton(text: String, onClick: () -> Unit, enabled: Boolean = true) {
-    OutlinedButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp),
-    ) {
-        Text(text, style = MaterialTheme.typography.titleMedium)
     }
 }
 

@@ -45,7 +45,7 @@ Sisanya mengikuti skema Material 3 (primer biru kehijauan netral, `#00696B`).
 | `AdminDashboardScreen` | Dasbor admin | Jumlah kasus per triase, kategori, dan status; menu "Pengguna", "Faskes", "Kasus", "Log aktivitas"; "Muat data contoh", "Hapus semua data uji" |
 | `UserManagementScreen` | Pengguna | Cari nama/ID, saringan peran, daftar akun dengan tanda "Nonaktif", "Tambah pengguna" |
 | `UserFormScreen` | Tambah/Ubah pengguna | ID Pegawai (tidak bisa diubah setelah dibuat), nama, peran, faskes, password (min. 6 karakter; saat mengubah, kosong berarti tetap), sakelar "Akun aktif", "Simpan" |
-| `FaskesManagementScreen` | Faskes | Daftar, "Tambah faskes", ubah nama/jenis/alamat, sakelar "Aktif" |
+| `FaskesManagementScreen` | Faskes | Daftar dengan jumlah akun, "Tambah faskes", ubah nama/jenis/alamat, sakelar "Aktif" |
 | `AdminCaseScreen` | Kelola kasus | Cari alias, saringan triase dan status, tab "Aktif/Arsip", "Arsipkan"/"Pulihkan"; isi klinis hanya bisa dibaca |
 | `ActivityLogScreen` | Log aktivitas | Daftar terbaru dulu: waktu, pelaku, tindakan, keterangan; empty state "Belum ada aktivitas" |
 

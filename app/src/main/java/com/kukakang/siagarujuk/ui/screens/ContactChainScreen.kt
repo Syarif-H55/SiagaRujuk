@@ -31,6 +31,7 @@ import com.kukakang.siagarujuk.domain.model.SyncState
 import com.kukakang.siagarujuk.domain.model.TriageLevel
 import com.kukakang.siagarujuk.ui.components.NetworkIndicator
 import com.kukakang.siagarujuk.ui.components.PrimaryButton
+import com.kukakang.siagarujuk.ui.components.SecondaryButton
 import com.kukakang.siagarujuk.ui.components.SiagaTopBar
 import com.kukakang.siagarujuk.ui.components.label
 import com.kukakang.siagarujuk.ui.theme.SiagaRujukTheme

@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.Flow
  */
 interface ConsultationRepository {
 
+    /** Semua kasus, termasuk yang diarsipkan. */
     fun observeCases(): Flow<List<ConsultationCase>>
 
     suspend fun getCase(id: String): ConsultationCase?
@@ -33,6 +34,12 @@ interface ConsultationRepository {
 
     /** Kasus ANTRE, urut kirim: paling gawat dulu, lalu yang paling lama menunggu. */
     suspend fun getUnsentCases(): List<ConsultationCase>
+
+    /**
+     * Arsipkan atau pulihkan. Kasus yang diarsipkan tidak tampil di beranda dan kotak masuk.
+     * @return false bila kasus tidak ada atau belum DIBALAS.
+     */
+    suspend fun setArchived(id: String, archived: Boolean): Boolean
 
     suspend fun deleteCase(id: String)
 
